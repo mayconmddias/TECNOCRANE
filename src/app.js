@@ -5285,17 +5285,14 @@ window.handleAssetTemplateChange = function(prefilledValues = null) {
         }
     }
 
-    // Determina o tipo vigente do equipamento
-    const currentType = (tipoInput?.value || activeType || (tpl ? (tpl.nome || tpl.tipoEquipamento) : '') || '').toUpperCase();
-    const isPonte = currentType.includes('PONTE') || (!currentType && (!tpl || String(tpl?.id) === SYSTEM_ASSET_TEMPLATE_ID));
+    // Regra estrita: os campos visíveis correspondem exclusivamente ao modelo do ativo.
+    // Modelos criados pelo usuário (mesmo que tenham "PONTE" no nome) NUNCA herdam os 14 campos legados.
+    const isUserTemplate = Boolean(tpl && !tpl.isSystemDefault && String(tpl.id) !== SYSTEM_ASSET_TEMPLATE_ID);
 
-    // Regra: "os campos visíveis são correspondentes ao modelo de formulário do respectivo ativo"
-    if (isPonte) {
-        // Equipamento Ponte Rolante: exibe os 14 campos padrão de ponte
-        if (defaultExtendedFields) defaultExtendedFields.classList.remove('hidden');
+    if (isUserTemplate) {
+        if (defaultExtendedFields) defaultExtendedFields.classList.add('hidden');
 
-        // Se o modelo tiver customFields adicionais além dos 14 legados
-        const customFields = Array.isArray(tpl?.customFields) ? tpl.customFields : [];
+        const customFields = Array.isArray(tpl.customFields) ? tpl.customFields : [];
         if (customFields.length > 0) {
             renderDynamicFieldInputs(customFields, prefilledValues, container);
             wrapper.classList.remove('hidden');
@@ -5304,18 +5301,10 @@ window.handleAssetTemplateChange = function(prefilledValues = null) {
             container.innerHTML = '';
         }
     } else {
-        // Qualquer outro tipo (Guindaste, Talha, etc.):
-        // NUNCA exibe os 14 campos de ponte rolante (como Motor Translação Ponte ou Motor Direção Carro)
-        if (defaultExtendedFields) defaultExtendedFields.classList.add('hidden');
-
-        const customFields = Array.isArray(tpl?.customFields) ? tpl.customFields : [];
-        if (customFields.length > 0) {
-            renderDynamicFieldInputs(customFields, prefilledValues, container);
-            wrapper.classList.remove('hidden');
-        } else {
-            wrapper.classList.add('hidden');
-            container.innerHTML = '';
-        }
+        // Modelo padrão do sistema (PONTE ROLANTE VIGA DUPLA): exibe os 14 campos padrão
+        if (defaultExtendedFields) defaultExtendedFields.classList.remove('hidden');
+        wrapper.classList.add('hidden');
+        container.innerHTML = '';
     }
 };
 

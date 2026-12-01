@@ -590,6 +590,21 @@ describe('Modelos Padrão do Sistema (Ponte Rolante Viga Dupla)', () => {
             expect(talhaTpl.id).not.toBe(SYSTEM_ASSET_TEMPLATE_ID);
             expect(talhaTpl.nome).toContain('TALHA');
         });
+
+        it('deve preservar modelo de usuário com "PONTE" no nome e 0 campos extras sem herdar o modelo padrão do sistema', async () => {
+            const customPonteName = `PONTE ROLANTE VITEC ${Date.now()}`;
+            const saved = await saveAssetTemplate({
+                nome: customPonteName,
+                tipoEquipamento: 'PONTE ROLANTE VIGA DUPLA',
+                customFields: []
+            }, 'Maycon');
+
+            const resolved = getAssetTemplateByTypeOrName(customPonteName);
+            expect(resolved).toBeDefined();
+            expect(resolved.id).toBe(saved.id);
+            expect(resolved.id).not.toBe(SYSTEM_ASSET_TEMPLATE_ID);
+            expect(resolved.customFields).toEqual([]);
+        });
     });
 });
 
