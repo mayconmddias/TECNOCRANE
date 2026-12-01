@@ -545,7 +545,7 @@ export function renderChecklistItem(node, responses = {}, customItems = []) {
         }
 
         childrenHtml = `
-        <div class="print-group-container" style="margin-bottom: 8px; page-break-inside: avoid;">
+        <div class="print-group-container" style="margin-bottom: 8px;">
             ${tableHtml}
             ${groupImgsHtml}
             ${groupObsHtml}
@@ -1124,11 +1124,14 @@ export function generateReportPrintHTML(report, company = {}, internalCompany = 
             margin-top: auto !important;
         }
         
-        .print-section,
-        .print-group-container,
-        .print-group-table {
+        .print-group-table tr,
+        .print-item,
+        .print-obs-container {
             page-break-inside: avoid;
             break-inside: avoid;
+        }
+        .print-group-table thead {
+            display: table-header-group;
         }
     </style>
 </head>
@@ -1376,43 +1379,147 @@ export function generateReportPrintHTML(report, company = {}, internalCompany = 
                 const pages = [];
                 let currentPageSections = [];
                 let currentPageHeight = 0;
-                
-                sections.forEach((sec, idx) => {
-                    const style = window.getComputedStyle(sec);
+
+                const getOuterHeight = (el) => {
+                    if (!el) return 0;
+                    const style = window.getComputedStyle(el);
                     const marginTop = parseFloat(style.marginTop) || 0;
                     const marginBottom = parseFloat(style.marginBottom) || 0;
-                    const h = sec.offsetHeight + marginTop + marginBottom;
-                    
-                    const isHeadingEl = function(el) {
-                        if (!el) return false;
-                        const tag = el.tagName ? el.tagName.toLowerCase() : '';
-                        return tag === 'h2' || tag === 'h3' || tag === 'h4' || (el.classList && el.classList.contains('print-section-title'));
-                    };
+                    return el.offsetHeight + marginTop + marginBottom;
+                };
 
-                    let willNextElementFit = true;
+                const isHeadingEl = (el) => {
+                    if (!el) return false;
+                    const tag = el.tagName ? el.tagName.toLowerCase() : '';
+                    return tag === 'h2' || tag === 'h3' || tag === 'h4' || (el.classList && el.classList.contains('print-section-title'));
+                };
+
+                const isSplittableTable = (el) => {
+                    return Boolean(
+                        el &&
+                        el.tagName === 'TABLE' &&
+                        el.classList &&
+                        el.classList.contains('print-group-table') &&
+                        el.tBodies &&
+                        el.tBodies.length > 0 &&
+                        el.tBodies[0].rows.length > 1
+                    );
+                };
+
+                const queue = [...sections];
+                let idx = 0;
+
+                while (idx < queue.length) {
+                    const sec = queue[idx];
+                    const h = getOuterHeight(sec);
+
                     if (isHeadingEl(sec)) {
-                        let chainHeight = h;
-                        let k = idx + 1;
-                        while (k < sections.length) {
-                            const candidate = sections[k];
-                            const cStyle = window.getComputedStyle(candidate);
-                            const cMarginTop = parseFloat(cStyle.marginTop) || 0;
-                            const cMarginBottom = parseFloat(cStyle.marginBottom) || 0;
-                            const candidateH = candidate.offsetHeight + cMarginTop + cMarginBottom;
-                            
-                            chainHeight += candidateH;
-                            if (!isHeadingEl(candidate)) {
+                        const nextEl = queue[idx + 1];
+                        let mustBreakBeforeHeading = false;
+
+                        if (isSplittableTable(nextEl)) {
+                            const theadH = nextEl.tHead ? nextEl.tHead.offsetHeight : 0;
+                            const tbRows = Array.from(nextEl.tBodies[0].rows);
+                            const minRowsCount = Math.min(2, tbRows.length);
+                            let minRowsH = 0;
+                            for (let r = 0; r < minRowsCount; r++) {
+                                minRowsH += tbRows[r].offsetHeight || 22;
+                            }
+                            const minNeeded = h + theadH + minRowsH + 8;
+                            if (currentPageHeight + minNeeded > maxPageHeight) {
+                                mustBreakBeforeHeading = true;
+                            }
+                        } else {
+                            let chainHeight = h;
+                            let k = idx + 1;
+                            while (k < queue.length) {
+                                const candidate = queue[k];
+                                chainHeight += getOuterHeight(candidate);
+                                if (!isHeadingEl(candidate)) break;
+                                k++;
+                            }
+                            if (currentPageHeight + chainHeight > maxPageHeight) {
+                                mustBreakBeforeHeading = true;
+                            }
+                        }
+
+                        if ((currentPageHeight + h > maxPageHeight || mustBreakBeforeHeading) && currentPageSections.length > 0) {
+                            pages.push({ sections: currentPageSections, hasSignatures: false });
+                            currentPageSections = [sec];
+                            currentPageHeight = h;
+                        } else {
+                            currentPageSections.push(sec);
+                            currentPageHeight += h;
+                        }
+                        idx++;
+                        continue;
+                    }
+
+                    if (isSplittableTable(sec) && currentPageHeight + h > maxPageHeight) {
+                        const thead = sec.tHead;
+                        const tbody = sec.tBodies[0];
+                        const rows = Array.from(tbody.rows);
+                        const theadH = thead ? thead.offsetHeight : 0;
+                        const available = maxPageHeight - currentPageHeight;
+
+                        let used = theadH + 6;
+                        let fitCount = 0;
+                        for (let r = 0; r < rows.length; r++) {
+                            const rh = rows[r].offsetHeight || 22;
+                            if (used + rh <= available) {
+                                used += rh;
+                                fitCount++;
+                            } else {
                                 break;
                             }
-                            k++;
                         }
 
-                        if (currentPageHeight + chainHeight > maxPageHeight) {
-                            willNextElementFit = false;
+                        const minAcceptable = Math.min(2, rows.length);
+                        if (fitCount < minAcceptable && currentPageSections.length > 0) {
+                            // Não inicia uma fatia minúscula no rodapé; leva eventual título órfão junto para a próxima página
+                            const carriedHeadings = [];
+                            while (currentPageSections.length > 0 && isHeadingEl(currentPageSections[currentPageSections.length - 1])) {
+                                carriedHeadings.unshift(currentPageSections.pop());
+                            }
+                            if (currentPageSections.length > 0) {
+                                pages.push({ sections: currentPageSections, hasSignatures: false });
+                            }
+                            currentPageSections = [...carriedHeadings];
+                            currentPageHeight = carriedHeadings.reduce((acc, el) => acc + getOuterHeight(el), 0);
+                            continue; // Reavalia a mesma tabela na nova página
+                        }
+
+                        if (fitCount === 0) {
+                            fitCount = 1; // Garante progresso mesmo se uma única linha for gigante
+                        }
+
+                        if (fitCount < rows.length) {
+                            const firstTable = sec.cloneNode(false);
+                            if (thead) firstTable.appendChild(thead.cloneNode(true));
+                            const firstBody = document.createElement('tbody');
+                            rows.slice(0, fitCount).forEach(r => firstBody.appendChild(r.cloneNode(true)));
+                            firstTable.appendChild(firstBody);
+
+                            const restTable = sec.cloneNode(false);
+                            if (thead) restTable.appendChild(thead.cloneNode(true));
+                            const restBody = document.createElement('tbody');
+                            rows.slice(fitCount).forEach(r => restBody.appendChild(r.cloneNode(true)));
+                            restTable.appendChild(restBody);
+
+                            currentPageSections.push(firstTable);
+                            pages.push({ sections: currentPageSections, hasSignatures: false });
+                            currentPageSections = [];
+                            currentPageHeight = 0;
+
+                            // Substitui o restante na fila e garante que o estilo tenha largura para medição
+                            temp.appendChild(restTable);
+                            queue.splice(idx + 1, 0, restTable);
+                            idx++;
+                            continue;
                         }
                     }
-                    
-                    if ((currentPageHeight + h > maxPageHeight || !willNextElementFit) && currentPageSections.length > 0) {
+
+                    if (currentPageHeight + h > maxPageHeight && currentPageSections.length > 0) {
                         pages.push({ sections: currentPageSections, hasSignatures: false });
                         currentPageSections = [sec];
                         currentPageHeight = h;
@@ -1420,7 +1527,8 @@ export function generateReportPrintHTML(report, company = {}, internalCompany = 
                         currentPageSections.push(sec);
                         currentPageHeight += h;
                     }
-                });
+                    idx++;
+                }
                 
                 if (currentPageSections.length > 0) {
                     if (currentPageHeight + sigsHeight + 30 > maxPageHeight) {

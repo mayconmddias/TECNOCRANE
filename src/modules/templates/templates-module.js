@@ -479,22 +479,15 @@ export function convertTemplateToChecklistSchema(template) {
         const isCableComposite = item.specialType === 'cableComposite' ||
             item.specialType === 'cableTable' ||
             (item.specialType !== 'none' && !/tambor|bloco|5\.5|6\.5|5\.8|6\.8/i.test(itemTitleRaw) && (
-                /^5\.6\b/.test(itemTitleRaw) ||
-                /^6\.6\b/.test(itemTitleRaw) ||
-                /^5\.6\.1\b/.test(itemTitleRaw) ||
-                /^6\.6\.1\b/.test(itemTitleRaw) ||
-                /^cabo\s+de\s+a[çc]o/i.test(cleanTitle)
+                /^5\.6(?:\.1)?\b/.test(itemTitleRaw) ||
+                /^6\.6(?:\.1)?\b/.test(itemTitleRaw)
             ));
 
         const isHookComposite = item.specialType === 'hookComposite' ||
             item.specialType === 'hookTable' ||
             (item.specialType !== 'none' && !/bloco\s+superior|5\.8|6\.8/i.test(itemTitleRaw) && (
-                /^5\.7\b/.test(itemTitleRaw) ||
-                /^6\.7\b/.test(itemTitleRaw) ||
-                /^5\.7\.2\b/.test(itemTitleRaw) ||
-                /^6\.7\.2\b/.test(itemTitleRaw) ||
-                /^moit[aã]o/i.test(cleanTitle) ||
-                /^conjunto\s+de\s+caixa\s+de\s+gancho\s*\(moit[aã]o\)/i.test(cleanTitle)
+                /^5\.7(?:\.2)?\b/.test(itemTitleRaw) ||
+                /^6\.7(?:\.2)?\b/.test(itemTitleRaw)
             ));
 
         if (isCableComposite) {

@@ -435,13 +435,15 @@ function renderModalEditorContent() {
             cleanName = matchNum[2].trim();
         }
 
-        const isCableCandidate = /^5\.6\b/.test(item.nome || '') || /^6\.6\b/.test(item.nome || '') || item.specialType === 'cableComposite' || item.specialType === 'cableTable';
-        const isHookCandidate = /^5\.7\b/.test(item.nome || '') || /^6\.7\b/.test(item.nome || '') || item.specialType === 'hookComposite' || item.specialType === 'hookTable';
+        const isLegacyCableNum = /^5\.6\b/.test(item.nome || '') || /^6\.6\b/.test(item.nome || '');
+        const isLegacyHookNum = /^5\.7\b/.test(item.nome || '') || /^6\.7\b/.test(item.nome || '');
+        const isCableCandidate = isLegacyCableNum || /cabo\s+de\s+a[çc]o/i.test(cleanName) || item.specialType === 'cableComposite' || item.specialType === 'cableTable';
+        const isHookCandidate = isLegacyHookNum || /moit[aã]o/i.test(cleanName) || item.specialType === 'hookComposite' || item.specialType === 'hookTable';
 
         let specialTableControlHtml = '';
 
         if (isCableCandidate) {
-            const isChecked = item.specialType !== 'none';
+            const isChecked = item.specialType === 'cableComposite' || item.specialType === 'cableTable' || (isLegacyCableNum && item.specialType !== 'none');
             const thStyle = 'text-align: center; font-weight: 600; border: 1px solid #e5e7eb; color: #374151; background: #f9fafb; font-size: 11px; padding: 6px 4px;';
             const thGrauStyle = 'text-align: center; font-weight: 600; font-size: 9px; text-transform: none; line-height: 1.3; border: 1px solid #e5e7eb; color: #374151; background: #f9fafb; padding: 4px 2px;';
             const tdStyle = 'text-align: center; vertical-align: middle; border: 1px solid #e5e7eb; color: #6b7280; font-size: 11px; font-weight: 600; padding: 6px 4px;';
@@ -506,7 +508,7 @@ function renderModalEditorContent() {
                 </div>` : ''}
             </div>`;
         } else if (isHookCandidate) {
-            const isChecked = item.specialType !== 'none';
+            const isChecked = item.specialType === 'hookComposite' || item.specialType === 'hookTable' || (isLegacyHookNum && item.specialType !== 'none');
             const thStyle = 'text-align: center; font-weight: 600; border: 1px solid #e5e7eb; color: #374151; background: #f9fafb; font-size: 11px; padding: 6px 4px; text-transform: uppercase;';
             const tdStyle = 'text-align: center; vertical-align: middle; border: 1px solid #e5e7eb; color: #6b7280; font-size: 11px; font-weight: 600; padding: 6px 4px;';
 

@@ -293,7 +293,7 @@ function renderCableInspectionTable(node) {
     // Campo de Observações renderizado separadamente abaixo da tabela (sem label)
     const obsField = (node.children || []).find(c => c.id === `${prefix}.observacoes`);
     const obsHtml = obsField ? `
-        <div class="checklist-field space-y-stack_sm checklist-textarea-photo-block" data-field-id="${obsField.id}" data-field-type="textarea">
+        <div class="checklist-field checklist-obs-block space-y-stack_sm checklist-textarea-photo-block" data-field-id="${obsField.id}" data-field-type="textarea">
             <div class="flex items-start gap-stack_md">
                 <div class="flex-1">
                     <textarea class="w-full bg-surface-container-low border border-outline py-2 px-4 text-body-md uppercase text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 min-h-[48px] resize-none overflow-hidden checklist-text-value" placeholder="OBSERVAÇÕES" rows="1"></textarea>
@@ -310,11 +310,12 @@ function renderCableInspectionTable(node) {
 
     return `
     <div class="checklist-field checklist-cable-table-block space-y-3" data-section-id="${prefix}">
-        <div class="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase mb-1">
-            <span class="material-symbols-outlined text-[16px] animate-pulse">swipe</span>
-            <span>Deslize para os lados para preencher todas as colunas</span>
-        </div>
-        <div class="overflow-x-auto rounded-xl border border-outline-variant bg-surface custom-scrollbar pb-1">
+        <div class="checklist-special-table-block space-y-2 rounded-xl transition-all duration-150" data-special-table="cable" data-section-id="${prefix}">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase mb-1">
+                <span class="material-symbols-outlined text-[16px] animate-pulse">swipe</span>
+                <span>Deslize para os lados para preencher todas as colunas</span>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-outline-variant bg-surface custom-scrollbar pb-1">
             <table class="min-w-[960px] w-full border-collapse text-[11px]">
                 <thead>
                     <tr>
@@ -385,6 +386,7 @@ function renderCableInspectionTable(node) {
                 </tbody>
             </table>
         </div>
+        </div>
         ${obsHtml ? `<div class="pt-1">${obsHtml}</div>` : ''}
     </div>`;
 }
@@ -399,7 +401,7 @@ function renderHookInspectionTable(node) {
     const fields = (node.children || []).filter(c => (c.fieldType === 'text') && c.id !== `${prefix}.observacoes`);
     const obsField = (node.children || []).find(c => c.id === `${prefix}.observacoes`);
     const obsHtml = obsField ? `
-        <div class="checklist-field space-y-stack_sm checklist-textarea-photo-block" data-field-id="${obsField.id}" data-field-type="textarea">
+        <div class="checklist-field checklist-obs-block space-y-stack_sm checklist-textarea-photo-block" data-field-id="${obsField.id}" data-field-type="textarea">
             <div class="flex items-start gap-stack_md">
                 <div class="flex-1">
                     <textarea class="w-full bg-surface-container-low border border-outline py-2 px-4 text-body-md uppercase text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 min-h-[48px] resize-none overflow-hidden checklist-text-value" placeholder="OBSERVAÇÕES" rows="1"></textarea>
@@ -426,11 +428,12 @@ function renderHookInspectionTable(node) {
 
     return `
     <div class="checklist-field checklist-hook-table-block space-y-3" data-section-id="${prefix}">
-        <div class="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase mb-1">
-            <span class="material-symbols-outlined text-[16px] animate-pulse">swipe</span>
-            <span>Deslize para os lados para preencher todas as colunas</span>
-        </div>
-        <div class="overflow-x-auto rounded-xl border border-outline-variant bg-surface custom-scrollbar pb-1">
+        <div class="checklist-special-table-block space-y-2 rounded-xl transition-all duration-150" data-special-table="hook" data-section-id="${prefix}">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase mb-1">
+                <span class="material-symbols-outlined text-[16px] animate-pulse">swipe</span>
+                <span>Deslize para os lados para preencher todas as colunas</span>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-outline-variant bg-surface custom-scrollbar pb-1">
             <table class="min-w-[670px] w-full border-collapse text-[11px]">
                 <thead>
                     <tr>${headersHtml}</tr>
@@ -439,6 +442,7 @@ function renderHookInspectionTable(node) {
                     <tr>${cellsHtml}</tr>
                 </tbody>
             </table>
+        </div>
         </div>
         ${obsHtml ? `<div class="pt-1">${obsHtml}</div>` : ''}
     </div>`;

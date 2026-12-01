@@ -6168,6 +6168,10 @@ window.toggleSectionMenu = function(event, sectionId) {
             <span class="material-symbols-outlined text-[#EAB308] text-[22px]">playlist_add</span>
             <span>CHECKLIST</span>
         </button>
+        <button type="button" onclick="window.selectSectionMenuOption('edit-texts', '${sectionId}')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container-low text-on-surface font-bold text-xs uppercase transition-all duration-150 cursor-pointer">
+            <span class="material-symbols-outlined text-[#EAB308] text-[22px]">edit</span>
+            <span>EDITAR TEXTOS</span>
+        </button>
         <div class="h-px bg-outline-variant/40 my-0.5"></div>
         <button type="button" onclick="window.selectSectionMenuOption('delete', '${sectionId}')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 text-red-600 font-bold text-xs uppercase transition-all duration-150 cursor-pointer">
             <span class="material-symbols-outlined text-red-600 text-[22px]">delete</span>
@@ -6184,15 +6188,174 @@ window.selectSectionMenuOption = function(option, sectionId) {
         window.addAdditionalObservationBlock(null, sectionId);
     } else if (option === 'checklist') {
         window.openSectionChecklistItemModal(sectionId);
+    } else if (option === 'edit-texts') {
+        window.enterSectionTextEditMode(sectionId);
     } else if (option === 'delete') {
         window.enterSectionDeleteMode(sectionId);
     }
+};
+
+let currentTextEditSectionId = null;
+
+window.enterSectionTextEditMode = function(sectionId) {
+    if (currentDeleteSectionId) {
+        window.cancelSectionDeleteMode(currentDeleteSectionId);
+    }
+    if (currentTextEditSectionId && currentTextEditSectionId !== sectionId) {
+        window.cancelSectionTextEditMode(currentTextEditSectionId);
+    }
+
+    const groupCard = document.querySelector(`.checklist-inspectable-group[data-section-id="${sectionId}"]`);
+    if (!groupCard) {
+        return window.showAlert('SEÇÃO NÃO ENCONTRADA.', 'warning');
+    }
+
+    const itemsContainer = groupCard.querySelector('.checklist-items-container') || groupCard.querySelector('.divide-y');
+    const itemRows = itemsContainer ? Array.from(itemsContainer.querySelectorAll('[data-field-id]')) : [];
+    if (itemRows.length === 0) {
+        return window.showAlert('ESTA SEÇÃO NÃO POSSUI ITENS DE CHECKLIST PARA EDITAR.', 'warning');
+    }
+
+    currentTextEditSectionId = sectionId;
+    document.getElementById(`section-text-edit-bar-${sectionId}`)?.remove();
+
+    const bar = document.createElement('div');
+    bar.id = `section-text-edit-bar-${sectionId}`;
+    bar.className = 'flex flex-wrap items-center justify-between bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 mb-3 gap-2.5 animate-fadeIn shadow-sm';
+    bar.innerHTML = `
+        <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-amber-600 text-[24px]">edit</span>
+            <div>
+                <p class="text-xs font-black uppercase text-amber-800 tracking-wide">EDIÇÃO DE TEXTOS DO CHECKLIST</p>
+                <p class="text-[11px] font-bold text-amber-700 uppercase">Altere as descrições abaixo e clique em Concluir</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="window.cancelSectionTextEditMode('${sectionId}')" class="px-3 py-1.5 rounded-xl border border-outline bg-surface text-xs font-bold uppercase text-on-surface hover:bg-surface-container-low transition-all cursor-pointer">
+                CANCELAR
+            </button>
+            <button type="button" onclick="window.confirmSectionTextEdit('${sectionId}')" class="px-3.5 py-1.5 rounded-xl bg-primary hover:brightness-110 text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>CONCLUIR</span>
+            </button>
+        </div>
+    `;
+
+    if (itemsContainer) {
+        itemsContainer.parentNode.insertBefore(bar, itemsContainer);
+    } else {
+        groupCard.insertBefore(bar, groupCard.firstChild);
+    }
+
+    itemRows.forEach(row => {
+        const labelSpan = row.querySelector('span');
+        if (!labelSpan || row.querySelector('.section-inline-label-input')) return;
+        const currentText = labelSpan.textContent.trim();
+        row.dataset.originalLabel = currentText;
+        labelSpan.classList.add('hidden');
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = currentText;
+        input.className = 'section-inline-label-input flex-1 bg-surface-container-low border border-primary/50 rounded-xl px-3 py-2 text-[12px] font-bold uppercase text-on-surface focus:ring-2 focus:ring-primary outline-none';
+        input.addEventListener('click', (ev) => ev.stopPropagation());
+        row.insertBefore(input, labelSpan);
+    });
+
+    bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
+window.cancelSectionTextEditMode = function(sectionId) {
+    const groupCard = document.querySelector(`.checklist-inspectable-group[data-section-id="${sectionId}"]`);
+    if (groupCard) {
+        const inputs = groupCard.querySelectorAll('.section-inline-label-input');
+        inputs.forEach(input => {
+            const row = input.closest('[data-field-id]');
+            const labelSpan = row?.querySelector('span');
+            if (labelSpan) labelSpan.classList.remove('hidden');
+            input.remove();
+        });
+    }
+    document.getElementById(`section-text-edit-bar-${sectionId}`)?.remove();
+    if (currentTextEditSectionId === sectionId) currentTextEditSectionId = null;
+};
+
+window.confirmSectionTextEdit = function(sectionId) {
+    const groupCard = document.querySelector(`.checklist-inspectable-group[data-section-id="${sectionId}"]`);
+    if (!groupCard) return;
+
+    const updatedLabelsMap = new Map();
+    const inputs = groupCard.querySelectorAll('.section-inline-label-input');
+    inputs.forEach(input => {
+        const row = input.closest('[data-field-id]');
+        const fieldId = row?.dataset.fieldId;
+        const newLabel = (input.value || '').trim().toUpperCase();
+        const labelSpan = row?.querySelector('span');
+
+        if (labelSpan) {
+            if (newLabel) {
+                labelSpan.textContent = newLabel;
+                if (fieldId) updatedLabelsMap.set(String(fieldId), newLabel);
+            }
+            labelSpan.classList.remove('hidden');
+        }
+        input.remove();
+    });
+
+    if (updatedLabelsMap.size > 0) {
+        const updateSchemaLabels = (nodes) => {
+            if (!Array.isArray(nodes)) return nodes;
+            return nodes.map(node => {
+                const clone = { ...node };
+                if (clone.id && updatedLabelsMap.has(String(clone.id))) {
+                    const lbl = updatedLabelsMap.get(String(clone.id));
+                    clone.label = lbl;
+                    if (clone.descricao !== undefined) clone.descricao = lbl;
+                }
+                if (Array.isArray(clone.children)) {
+                    clone.children = updateSchemaLabels(clone.children);
+                }
+                return clone;
+            });
+        };
+
+        if (typeof currentChecklistContext !== 'undefined' && currentChecklistContext) {
+            if (currentChecklistContext.schema) {
+                currentChecklistContext.schema = updateSchemaLabels(currentChecklistContext.schema);
+            }
+            if (currentChecklistContext.schema_snapshot) {
+                currentChecklistContext.schema_snapshot = updateSchemaLabels(currentChecklistContext.schema_snapshot);
+            }
+        }
+
+        if (typeof activeCustomItems !== 'undefined' && Array.isArray(activeCustomItems)) {
+            activeCustomItems = activeCustomItems.map(ci => {
+                if (ci.id && updatedLabelsMap.has(String(ci.id))) {
+                    return { ...ci, label: updatedLabelsMap.get(String(ci.id)) };
+                }
+                return ci;
+            });
+            window.activeCustomItems = activeCustomItems;
+        }
+    }
+
+    document.getElementById(`section-text-edit-bar-${sectionId}`)?.remove();
+    if (currentTextEditSectionId === sectionId) currentTextEditSectionId = null;
+
+    const formRoot = document.getElementById('checklist-form-root');
+    if (formRoot) {
+        formRoot.dispatchEvent(new CustomEvent('checklist-input-change', { bubbles: true }));
+    }
+    window.showAlert('TEXTOS DO CHECKLIST ATUALIZADOS NESTE RELATÓRIO!', 'success');
 };
 
 let currentDeleteSectionId = null;
 const deleteModeItemHandlers = new Map();
 
 window.enterSectionDeleteMode = function(sectionId) {
+    if (currentTextEditSectionId) {
+        window.cancelSectionTextEditMode(currentTextEditSectionId);
+    }
     if (currentDeleteSectionId && currentDeleteSectionId !== sectionId) {
         window.cancelSectionDeleteMode(currentDeleteSectionId);
     }
@@ -6204,10 +6367,14 @@ window.enterSectionDeleteMode = function(sectionId) {
 
     const itemsContainer = groupCard.querySelector('.checklist-items-container') || groupCard.querySelector('.divide-y');
     const itemRows = itemsContainer ? Array.from(itemsContainer.querySelectorAll('[data-field-id]')) : [];
-    const obsBlocks = Array.from(groupCard.querySelectorAll('.checklist-obs-block'));
+    const obsBlocks = Array.from(new Set([
+        ...groupCard.querySelectorAll('.checklist-obs-block'),
+        ...groupCard.querySelectorAll('.checklist-textarea-photo-block')
+    ]));
+    const specialTableBlocks = Array.from(groupCard.querySelectorAll('.checklist-special-table-block'));
 
-    if (itemRows.length === 0 && obsBlocks.length === 0) {
-        return window.showAlert('ESTA SEÇÃO NÃO POSSUI ITENS OU OBSERVAÇÕES PARA EXCLUIR.', 'warning');
+    if (itemRows.length === 0 && obsBlocks.length === 0 && specialTableBlocks.length === 0) {
+        return window.showAlert('ESTA SEÇÃO NÃO POSSUI ITENS, TABELAS OU OBSERVAÇÕES PARA EXCLUIR.', 'warning');
     }
 
     currentDeleteSectionId = sectionId;
@@ -6222,7 +6389,7 @@ window.enterSectionDeleteMode = function(sectionId) {
             <span class="material-symbols-outlined text-red-600 text-[24px] animate-pulse">touch_app</span>
             <div>
                 <p class="text-xs font-black uppercase text-red-700 tracking-wide">MODO EXCLUSÃO ATIVO</p>
-                <p class="text-[11px] font-bold text-red-600 uppercase section-delete-count-label">Toque nos itens ou observações que deseja excluir</p>
+                <p class="text-[11px] font-bold text-red-600 uppercase section-delete-count-label">Toque nos itens, tabela ou observações que deseja excluir</p>
             </div>
         </div>
         <div class="flex items-center gap-2 ml-auto">
@@ -6300,22 +6467,58 @@ window.enterSectionDeleteMode = function(sectionId) {
         obsBlock.addEventListener('click', obsHandler);
     });
 
+    // Configura tabelas técnicas (Cabo de Aço / Moitão) para exclusão no modo edição
+    specialTableBlocks.forEach(tblBlock => {
+        tblBlock.classList.add('cursor-pointer', 'transition-all', 'duration-150', 'select-none', 'p-2');
+        tblBlock.setAttribute('title', 'Toque para marcar/desmarcar tabela técnica para exclusão');
+
+        const tblHandler = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const isMarked = tblBlock.classList.toggle('marked-for-delete');
+            if (isMarked) {
+                tblBlock.classList.add('bg-red-500/15', 'border-2', 'border-red-500', 'shadow-sm');
+                let badge = tblBlock.querySelector('.table-delete-mode-badge');
+                if (!badge) {
+                    badge = document.createElement('div');
+                    badge.className = 'table-delete-mode-badge flex items-center gap-1.5 text-xs font-black uppercase text-red-600 mb-2 py-1 px-2.5 bg-red-100 rounded-lg w-fit';
+                    badge.innerHTML = `<span class="material-symbols-outlined text-[16px]">delete</span> <span>TABELA TÉCNICA MARCADA PARA EXCLUSÃO</span>`;
+                    tblBlock.insertBefore(badge, tblBlock.firstChild);
+                }
+            } else {
+                tblBlock.classList.remove('bg-red-500/15', 'border-2', 'border-red-500', 'shadow-sm');
+                tblBlock.querySelector('.table-delete-mode-badge')?.remove();
+            }
+
+            updateSectionDeleteBarCount(sectionId);
+        };
+
+        deleteModeItemHandlers.set(tblBlock, tblHandler);
+        tblBlock.addEventListener('click', tblHandler);
+    });
+
     bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 
 function updateSectionDeleteBarCount(sectionId) {
     const groupCard = document.querySelector(`.checklist-inspectable-group[data-section-id="${sectionId}"]`);
     if (!groupCard) return;
-    const markedRows = groupCard.querySelectorAll('[data-field-id].marked-for-delete');
-    const markedObs = groupCard.querySelectorAll('.checklist-obs-block.marked-for-delete');
-    const count = markedRows.length + markedObs.length;
+    const itemsContainer = groupCard.querySelector('.checklist-items-container') || groupCard.querySelector('.divide-y');
+    const markedRows = itemsContainer ? itemsContainer.querySelectorAll('[data-field-id].marked-for-delete') : [];
+    const markedObs = new Set([
+        ...groupCard.querySelectorAll('.checklist-obs-block.marked-for-delete'),
+        ...groupCard.querySelectorAll('.checklist-textarea-photo-block.marked-for-delete')
+    ]);
+    const markedTables = groupCard.querySelectorAll('.checklist-special-table-block.marked-for-delete');
+    const count = markedRows.length + markedObs.size + markedTables.length;
     const labelEl = groupCard.querySelector('.section-delete-count-label');
     const confirmBtnLabel = groupCard.querySelector('.section-delete-confirm-btn-label');
 
     if (labelEl) {
         labelEl.textContent = count === 0 
-            ? 'Toque nos itens ou observações que deseja excluir'
-            : `${count} ${count === 1 ? 'item/observação marcado' : 'itens/observações marcados'} para excluir`;
+            ? 'Toque nos itens, tabela ou observações que deseja excluir'
+            : `${count} ${count === 1 ? 'elemento marcado' : 'elementos marcados'} para excluir`;
     }
     if (confirmBtnLabel) {
         confirmBtnLabel.textContent = count > 0 ? `CONFIRMAR (${count})` : 'CONFIRMAR';
@@ -6338,7 +6541,10 @@ window.cancelSectionDeleteMode = function(sectionId) {
             }
         });
 
-        const obsBlocks = groupCard.querySelectorAll('.checklist-obs-block');
+        const obsBlocks = new Set([
+            ...groupCard.querySelectorAll('.checklist-obs-block'),
+            ...groupCard.querySelectorAll('.checklist-textarea-photo-block')
+        ]);
         obsBlocks.forEach(obsBlock => {
             obsBlock.classList.remove('marked-for-delete', 'bg-red-500/15', 'border-2', 'border-red-500', 'shadow-sm', 'cursor-pointer', 'transition-all', 'duration-150', 'select-none', 'rounded-2xl', 'p-2.5');
             obsBlock.removeAttribute('title');
@@ -6347,6 +6553,18 @@ window.cancelSectionDeleteMode = function(sectionId) {
             if (handler) {
                 obsBlock.removeEventListener('click', handler);
                 deleteModeItemHandlers.delete(obsBlock);
+            }
+        });
+
+        const specialTableBlocks = groupCard.querySelectorAll('.checklist-special-table-block');
+        specialTableBlocks.forEach(tblBlock => {
+            tblBlock.classList.remove('marked-for-delete', 'bg-red-500/15', 'border-2', 'border-red-500', 'shadow-sm', 'cursor-pointer', 'transition-all', 'duration-150', 'select-none', 'p-2');
+            tblBlock.removeAttribute('title');
+            tblBlock.querySelector('.table-delete-mode-badge')?.remove();
+            const handler = deleteModeItemHandlers.get(tblBlock);
+            if (handler) {
+                tblBlock.removeEventListener('click', handler);
+                deleteModeItemHandlers.delete(tblBlock);
             }
         });
     }
@@ -6361,12 +6579,17 @@ window.confirmSectionDelete = function(sectionId) {
     const groupCard = document.querySelector(`.checklist-inspectable-group[data-section-id="${sectionId}"]`);
     if (!groupCard) return;
 
-    const markedRows = Array.from(groupCard.querySelectorAll('[data-field-id].marked-for-delete'));
-    const markedObs = Array.from(groupCard.querySelectorAll('.checklist-obs-block.marked-for-delete'));
-    const totalMarked = markedRows.length + markedObs.length;
+    const itemsContainer = groupCard.querySelector('.checklist-items-container') || groupCard.querySelector('.divide-y');
+    const markedRows = itemsContainer ? Array.from(itemsContainer.querySelectorAll('[data-field-id].marked-for-delete')) : [];
+    const markedObs = Array.from(new Set([
+        ...groupCard.querySelectorAll('.checklist-obs-block.marked-for-delete'),
+        ...groupCard.querySelectorAll('.checklist-textarea-photo-block.marked-for-delete')
+    ]));
+    const markedTables = Array.from(groupCard.querySelectorAll('.checklist-special-table-block.marked-for-delete'));
+    const totalMarked = markedRows.length + markedObs.length + markedTables.length;
 
     if (totalMarked === 0) {
-        return window.showAlert('NENHUM ITEM OU OBSERVAÇÃO MARCADO PARA EXCLUSÃO. TOQUE EM AO MENOS 1 ITEM OU CLIQUE EM CANCELAR.', 'warning');
+        return window.showAlert('NENHUM ITEM, TABELA OU OBSERVAÇÃO MARCADO PARA EXCLUSÃO. TOQUE EM AO MENOS 1 ELEMENTO OU CLIQUE EM CANCELAR.', 'warning');
     }
 
     // 1. Remove os itens de checklist do DOM
@@ -6380,8 +6603,11 @@ window.confirmSectionDelete = function(sectionId) {
         row.remove();
     });
 
-    // 2. Remove os blocos de observação do DOM
+    // 2. Remove os blocos de observação do DOM (e coleta eventuais data-field-id de observações compostas)
     markedObs.forEach(obsBlock => {
+        if (obsBlock.dataset?.fieldId) {
+            deletedIds.push(String(obsBlock.dataset.fieldId));
+        }
         const handler = deleteModeItemHandlers.get(obsBlock);
         if (handler) {
             obsBlock.removeEventListener('click', handler);
@@ -6390,15 +6616,33 @@ window.confirmSectionDelete = function(sectionId) {
         obsBlock.remove();
     });
 
-    // 3. Remove os itens de checklist do schema em memória (currentChecklistContext)
-    if (deletedIds.length > 0) {
-        const removeFieldFromSchema = (nodes) => {
+    // 3. Remove tabelas técnicas marcadas do DOM e coleta seus subcampos
+    let removedSpecialTable = false;
+    markedTables.forEach(tblBlock => {
+        removedSpecialTable = true;
+        tblBlock.querySelectorAll('[data-field-id]').forEach(cell => {
+            if (cell.dataset?.fieldId) deletedIds.push(String(cell.dataset.fieldId));
+        });
+        const handler = deleteModeItemHandlers.get(tblBlock);
+        if (handler) {
+            tblBlock.removeEventListener('click', handler);
+            deleteModeItemHandlers.delete(tblBlock);
+        }
+        tblBlock.remove();
+    });
+
+    // 4. Atualiza schema e schema_snapshot em memória (currentChecklistContext)
+    if (deletedIds.length > 0 || removedSpecialTable) {
+        const removeFromSchema = (nodes) => {
             if (!Array.isArray(nodes)) return nodes;
             return nodes.map(node => {
                 const clone = { ...node };
+                if (removedSpecialTable && String(clone.id) === String(sectionId)) {
+                    delete clone.specialType;
+                }
                 if (Array.isArray(clone.children)) {
                     clone.children = clone.children.filter(child => !deletedIds.includes(String(child.id)));
-                    clone.children = removeFieldFromSchema(clone.children);
+                    clone.children = removeFromSchema(clone.children);
                 }
                 return clone;
             });
@@ -6406,10 +6650,10 @@ window.confirmSectionDelete = function(sectionId) {
 
         if (typeof currentChecklistContext !== 'undefined' && currentChecklistContext) {
             if (currentChecklistContext.schema) {
-                currentChecklistContext.schema = removeFieldFromSchema(currentChecklistContext.schema);
+                currentChecklistContext.schema = removeFromSchema(currentChecklistContext.schema);
             }
             if (currentChecklistContext.schema_snapshot) {
-                currentChecklistContext.schema_snapshot = removeFieldFromSchema(currentChecklistContext.schema_snapshot);
+                currentChecklistContext.schema_snapshot = removeFromSchema(currentChecklistContext.schema_snapshot);
             }
         }
 
@@ -6420,16 +6664,16 @@ window.confirmSectionDelete = function(sectionId) {
         }
     }
 
-    // 4. Limpa o modo de exclusão da tela e desvincula handlers
+    // 5. Limpa o modo de exclusão da tela e desvincula handlers
     window.cancelSectionDeleteMode(sectionId);
 
-    // 5. Dispara evento de mudança para que autosave / rascunho salve o estado atualizado
+    // 6. Dispara evento de mudança para que autosave / rascunho salve o estado atualizado
     const formRoot = document.getElementById('checklist-form-root');
     if (formRoot) {
         formRoot.dispatchEvent(new CustomEvent('checklist-input-change', { bubbles: true }));
     }
 
-    const msg = totalMarked === 1 ? '1 item excluído com sucesso!' : `${totalMarked} itens excluídos com sucesso!`;
+    const msg = totalMarked === 1 ? '1 elemento excluído com sucesso!' : `${totalMarked} elementos excluídos com sucesso!`;
     window.showAlert(msg, 'success');
 };
 

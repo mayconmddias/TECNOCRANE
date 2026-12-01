@@ -798,5 +798,27 @@ describe('Reports PDF Module - Geração e Snapshot de Formulários Dinâmicos',
         expect(html).toContain('height: 297mm !important;');
         expect(html).toContain('padding: 16mm 15mm !important;');
     });
+
+    it('Teste 22: Paginação inteligente de tabelas longas com repetição de thead e bloqueio de título órfão', () => {
+        const longChildren = Array.from({ length: 30 }, (_, idx) => ({
+            id: `item_8_${idx + 1}`,
+            label: `VERIFICAÇÃO ELÉTRICA ${idx + 1}`,
+            fieldType: 'inspectable'
+        }));
+        const report = {
+            id: 'REL-15',
+            status: 'FINALIZADO',
+            schema_snapshot: [
+                { id: '8', title: '8 SISTEMA ELÉTRICO', level: 1, children: longChildren }
+            ],
+            responses: {}
+        };
+        const html = generateReportPrintHTML(report, { name: 'VITEC' }, null, [], { id: '#EQP-0014' });
+
+        expect(html).toContain('isSplittableTable');
+        expect(html).toContain('display: table-header-group;');
+        expect(html).toContain('carriedHeadings');
+        expect(html).not.toContain('.print-group-table {\n            page-break-inside: avoid;');
+    });
 });
 

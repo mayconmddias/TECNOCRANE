@@ -236,6 +236,39 @@ describe('Seletor Hierárquico do Checklist Padrão', () => {
         expect(altField).toBeDefined();
         expect(altField.type).toBe('text');
     });
+
+    it('não deve incluir tabela automática de Cabo de Aço ou Moitão em modelo customizado quando specialType não for marcado', () => {
+        const mockTemplate = {
+            id: 'tpl_vitec_9',
+            nome: 'PONTE ROLANTE VITEC',
+            items: [
+                {
+                    nome: '9. CABO DE AÇO',
+                    specialType: null,
+                    checklists: [
+                        { descricao: 'DIAMETRO DO CABO' },
+                        { descricao: 'AUSENCIA DE FIOS ROMPIDOS' }
+                    ]
+                },
+                {
+                    nome: '10. MOITÃO',
+                    specialType: null,
+                    checklists: [
+                        { descricao: 'TRAVA DE SEGURANÇA' }
+                    ]
+                }
+            ]
+        };
+
+        const schema = convertTemplateToChecklistSchema(mockTemplate);
+        expect(schema[0].specialType).toBeUndefined();
+        expect(schema[0].children.every(c => c.fieldType === 'inspectable')).toBe(true);
+        expect(schema[0].children.map(c => c.label)).not.toContain('Arames rompidos');
+
+        expect(schema[1].specialType).toBeUndefined();
+        expect(schema[1].children.every(c => c.fieldType === 'inspectable')).toBe(true);
+        expect(schema[1].children.map(c => c.label)).not.toContain('Abertura do Gancho');
+    });
 });
 
 
