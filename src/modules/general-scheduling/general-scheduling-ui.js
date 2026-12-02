@@ -31,19 +31,21 @@ const COMPANY_BADGE_PALETTE = [
     { box: 'bg-blue-50 border-blue-200 text-blue-900', icon: 'text-blue-700' },
     { box: 'bg-violet-50 border-violet-200 text-violet-900', icon: 'text-violet-700' },
     { box: 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-900', icon: 'text-fuchsia-700' },
-    { box: 'bg-slate-100 border-slate-300 text-slate-900', icon: 'text-slate-700' }
+    { box: 'bg-slate-100 border-slate-300 text-slate-900', icon: 'text-slate-700' },
+    { box: 'bg-stone-100 border-stone-300 text-stone-900', icon: 'text-stone-700' },
+    { box: 'bg-zinc-100 border-zinc-300 text-zinc-900', icon: 'text-zinc-700' }
 ];
 
-function getCompanyBadgeStyle(companyName, companyColorIndexMap = null) {
+function getBaseCompanyColorIdx(companyName, companyColorIndexMap = null) {
     const clean = String(companyName || '').trim().toUpperCase();
     if (companyColorIndexMap && companyColorIndexMap.has(clean)) {
-        return COMPANY_BADGE_PALETTE[companyColorIndexMap.get(clean) % COMPANY_BADGE_PALETTE.length];
+        return companyColorIndexMap.get(clean) % COMPANY_BADGE_PALETTE.length;
     }
     let hash = 0;
     for (let i = 0; i < clean.length; i++) {
         hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
     }
-    return COMPANY_BADGE_PALETTE[hash % COMPANY_BADGE_PALETTE.length];
+    return hash % COMPANY_BADGE_PALETTE.length;
 }
 
 const state = {
@@ -52,6 +54,8 @@ const state = {
     selectedCompanyName: null,
     mobileTab: 'general', // 'clients' | 'client' | 'general'
     editingScheduleId: null,
+    collapsedDates: new Set(),
+    lastRenderedDates: [],
     filters: {
         clientSearch: '',
         periodStart: '',
@@ -99,10 +103,10 @@ function getOriginBadgeHtml(isPreventive) {
     return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#fff8e0] text-[#b45309] border border-[#e6d5a8] flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[12px]">edit_calendar</span>PROGRAMAÇÃO GERAL</span>`;
 }
 
-function renderScheduleCard(item, { showClientProminent = false, isAdmin = false, companyColorIndexMap = null } = {}) {
+function renderScheduleCard(item, { showClientProminent = false, isAdmin = false, companyStyle = null } = {}) {
     const isCanceled = item.status === GENERAL_SCHEDULE_STATUS.CANCELADO;
     const cardOpacity = isCanceled ? 'opacity-65' : '';
-    const companyStyle = showClientProminent ? getCompanyBadgeStyle(item.empresa, companyColorIndexMap) : null;
+    const resolvedCompanyStyle = showClientProminent ? (companyStyle || COMPANY_BADGE_PALETTE[0]) : null;
     const equipText = item.equipamentoId
         ? `${escapeHTML(item.equipamentoId)}${item.equipamentoNome ? ` — ${escapeHTML(item.equipamentoNome)}` : ''}`
         : '';
@@ -144,8 +148,8 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
                 ${showClientProminent ? `
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border max-w-full mb-1 ${companyStyle.box}">
-                    <span class="material-symbols-outlined text-[14px] shrink-0 ${companyStyle.icon}">business</span>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border max-w-full mb-1 ${resolvedCompanyStyle.box}">
+                    <span class="material-symbols-outlined text-[14px] shrink-0 ${resolvedCompanyStyle.icon}">business</span>
                     <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
                 </div>` : ''}
                 <div class="flex items-center gap-2 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
@@ -235,6 +239,7 @@ function renderColumn3Consolidated(consolidatedMonthItems, isAdmin, companyColor
     const filtered = filterConsolidatedSchedules(consolidatedMonthItems, state.filters);
     const groups = groupSchedulesByDate(filtered);
     const todayISO = getTodayISODate();
+    state.lastRenderedDates = groups.map(g => g.date);
 
     if (groups.length === 0) {
         return `
@@ -244,20 +249,64 @@ function renderColumn3Consolidated(consolidatedMonthItems, isAdmin, companyColor
         </div>`;
     }
 
+    let lastCompanyKey = null;
+    let lastColorIdx = -1;
+
     return groups.map(group => {
         const isToday = group.date === todayISO;
+        const isCollapsed = state.collapsedDates.has(group.date);
         const headerClass = isToday
             ? 'bg-[#fa520f] text-white border-[#fa520f]'
-            : 'bg-[#fff8e0] text-[#1f1f1f] border-[#e6d5a8]';
+            : 'bg-[#fff8e0] text-[#1f1f1f] border-[#e6d5a8] hover:border-[#fa520f]';
+
+        // Garante anti-colisão visual entre empresas diferentes no mesmo dia e em cards consecutivos
+        const dayCompanyColorMap = new Map();
+        const usedColorsInDay = new Set();
+
+        const cardsHtml = group.items.map(item => {
+            const compKey = String(item.empresa || '').trim().toUpperCase();
+            let colorIdx;
+            if (dayCompanyColorMap.has(compKey)) {
+                colorIdx = dayCompanyColorMap.get(compKey);
+            } else {
+                const baseIdx = getBaseCompanyColorIdx(compKey, companyColorIndexMap);
+                colorIdx = baseIdx;
+                for (let step = 0; step < COMPANY_BADGE_PALETTE.length; step++) {
+                    const candidate = (baseIdx + step) % COMPANY_BADGE_PALETTE.length;
+                    const collidesWithPrev = compKey !== lastCompanyKey && candidate === lastColorIdx;
+                    if (!usedColorsInDay.has(candidate) && !collidesWithPrev) {
+                        colorIdx = candidate;
+                        break;
+                    }
+                }
+                if (compKey !== lastCompanyKey && colorIdx === lastColorIdx) {
+                    colorIdx = (lastColorIdx + 1) % COMPANY_BADGE_PALETTE.length;
+                }
+                dayCompanyColorMap.set(compKey, colorIdx);
+                usedColorsInDay.add(colorIdx);
+            }
+            lastCompanyKey = compKey;
+            lastColorIdx = colorIdx;
+
+            return renderScheduleCard(item, {
+                showClientProminent: true,
+                isAdmin,
+                companyStyle: COMPANY_BADGE_PALETTE[colorIdx]
+            });
+        }).join('');
 
         return `
         <div class="space-y-2">
-            <div class="sticky top-0 z-10 px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase flex items-center justify-between shadow-sm ${headerClass}">
-                <span>${escapeHTML(group.dateBR)}${isToday ? ' — HOJE' : ''}</span>
+            <button type="button" onclick="window.toggleGeneralScheduleDateCollapse('${escapeHTML(group.date)}')"
+                class="w-full sticky top-0 z-10 px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase flex items-center justify-between shadow-sm cursor-pointer transition-colors ${headerClass}">
+                <span class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px]">${isCollapsed ? 'chevron_right' : 'expand_more'}</span>
+                    <span>${escapeHTML(group.dateBR)}${isToday ? ' — HOJE' : ''}</span>
+                </span>
                 <span>${group.items.length} ${group.items.length === 1 ? 'SERVIÇO' : 'SERVIÇOS'}</span>
-            </div>
-            <div class="space-y-2.5 pl-1">
-                ${group.items.map(item => renderScheduleCard(item, { showClientProminent: true, isAdmin, companyColorIndexMap })).join('')}
+            </button>
+            <div class="space-y-2.5 pl-1 ${isCollapsed ? 'hidden' : ''}">
+                ${cardsHtml}
             </div>
         </div>`;
     }).join('');
@@ -379,7 +428,18 @@ export function renderGeneralSchedulingView() {
         <div class="flex md:hidden flex-col flex-1 min-h-0 p-3 gap-3 overflow-y-auto">
             ${state.mobileTab === 'clients' ? col1Html : ''}
             ${state.mobileTab === 'client' ? col2Html : ''}
-            ${state.mobileTab === 'general' ? `${filtersBarHtml}<div class="space-y-3">${col3Html}</div>` : ''}
+            ${state.mobileTab === 'general' ? `
+                ${filtersBarHtml}
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.collapseAllGeneralScheduleDates()" class="px-2.5 py-1 rounded-lg border border-[#e6d5a8] bg-white text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-[14px]">unfold_less</span>Retrair Tudo
+                    </button>
+                    <button type="button" onclick="window.expandAllGeneralScheduleDates()" class="px-2.5 py-1 rounded-lg border border-[#e6d5a8] bg-white text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-[14px]">unfold_more</span>Expandir Tudo
+                    </button>
+                </div>
+                <div class="space-y-3">${col3Html}</div>
+            ` : ''}
         </div>
 
         <!-- DESKTOP: 3 COLUNAS COM ROLAGEM INDEPENDENTE -->
@@ -407,9 +467,19 @@ export function renderGeneralSchedulingView() {
 
             <!-- COLUNA 3: PROGRAMAÇÃO GERAL CONSOLIDADA -->
             <section class="col-span-5 flex flex-col min-h-0 h-full gap-2">
-                <div class="px-1 flex items-center justify-between shrink-0">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">3. PROGRAMAÇÃO GERAL CONSOLIDADA</h3>
-                    <span class="text-[10px] font-extrabold uppercase text-[#fa520f]">${consolidatedMonth.length} NO MÊS</span>
+                <div class="px-1 flex items-center justify-between gap-2 shrink-0 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">3. PROGRAMAÇÃO GERAL CONSOLIDADA</h3>
+                        <span class="text-[10px] font-extrabold uppercase text-[#fa520f]">${consolidatedMonth.length} NO MÊS</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.collapseAllGeneralScheduleDates()" class="px-2 py-0.5 rounded-lg border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer transition-colors" title="Retrair todas as datas">
+                            <span class="material-symbols-outlined text-[14px]">unfold_less</span>Retrair Tudo
+                        </button>
+                        <button type="button" onclick="window.expandAllGeneralScheduleDates()" class="px-2 py-0.5 rounded-lg border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer transition-colors" title="Expandir todas as datas">
+                            <span class="material-symbols-outlined text-[14px]">unfold_more</span>Expandir Tudo
+                        </button>
+                    </div>
                 </div>
                 ${filtersBarHtml}
                 <div class="overflow-y-auto flex-1 flex flex-col gap-3 pr-1">
@@ -581,6 +651,26 @@ export function initGeneralSchedulingBindings() {
 
     window.clearGeneralScheduleFilters = () => {
         state.filters = { clientSearch: '', periodStart: '', periodEnd: '', serviceType: '', status: '' };
+        renderGeneralSchedulingView();
+    };
+
+    window.toggleGeneralScheduleDateCollapse = (dateStr) => {
+        if (!dateStr) return;
+        if (state.collapsedDates.has(dateStr)) {
+            state.collapsedDates.delete(dateStr);
+        } else {
+            state.collapsedDates.add(dateStr);
+        }
+        renderGeneralSchedulingView();
+    };
+
+    window.collapseAllGeneralScheduleDates = () => {
+        (state.lastRenderedDates || []).forEach(d => state.collapsedDates.add(d));
+        renderGeneralSchedulingView();
+    };
+
+    window.expandAllGeneralScheduleDates = () => {
+        state.collapsedDates.clear();
         renderGeneralSchedulingView();
     };
 
