@@ -23,6 +23,29 @@ const MONTH_NAMES_PT = [
     'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
 ];
 
+const COMPANY_BADGE_PALETTE = [
+    { box: 'bg-indigo-50 border-indigo-200 text-indigo-900', icon: 'text-indigo-700' },
+    { box: 'bg-purple-50 border-purple-200 text-purple-900', icon: 'text-purple-700' },
+    { box: 'bg-cyan-50 border-cyan-200 text-cyan-900', icon: 'text-cyan-700' },
+    { box: 'bg-pink-50 border-pink-200 text-pink-900', icon: 'text-pink-700' },
+    { box: 'bg-blue-50 border-blue-200 text-blue-900', icon: 'text-blue-700' },
+    { box: 'bg-violet-50 border-violet-200 text-violet-900', icon: 'text-violet-700' },
+    { box: 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-900', icon: 'text-fuchsia-700' },
+    { box: 'bg-slate-100 border-slate-300 text-slate-900', icon: 'text-slate-700' }
+];
+
+function getCompanyBadgeStyle(companyName, companyColorIndexMap = null) {
+    const clean = String(companyName || '').trim().toUpperCase();
+    if (companyColorIndexMap && companyColorIndexMap.has(clean)) {
+        return COMPANY_BADGE_PALETTE[companyColorIndexMap.get(clean) % COMPANY_BADGE_PALETTE.length];
+    }
+    let hash = 0;
+    for (let i = 0; i < clean.length; i++) {
+        hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+    }
+    return COMPANY_BADGE_PALETTE[hash % COMPANY_BADGE_PALETTE.length];
+}
+
 const state = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
@@ -76,9 +99,10 @@ function getOriginBadgeHtml(isPreventive) {
     return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#fff8e0] text-[#b45309] border border-[#e6d5a8] flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[12px]">edit_calendar</span>PROGRAMAÇÃO GERAL</span>`;
 }
 
-function renderScheduleCard(item, { showClientProminent = false, isAdmin = false } = {}) {
+function renderScheduleCard(item, { showClientProminent = false, isAdmin = false, companyColorIndexMap = null } = {}) {
     const isCanceled = item.status === GENERAL_SCHEDULE_STATUS.CANCELADO;
     const cardOpacity = isCanceled ? 'opacity-65' : '';
+    const companyStyle = showClientProminent ? getCompanyBadgeStyle(item.empresa, companyColorIndexMap) : null;
     const equipText = item.equipamentoId
         ? `${escapeHTML(item.equipamentoId)}${item.equipamentoNome ? ` — ${escapeHTML(item.equipamentoNome)}` : ''}`
         : '';
@@ -120,8 +144,8 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
                 ${showClientProminent ? `
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 max-w-full mb-1">
-                    <span class="material-symbols-outlined text-[14px] text-indigo-700 shrink-0">business</span>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border max-w-full mb-1 ${companyStyle.box}">
+                    <span class="material-symbols-outlined text-[14px] shrink-0 ${companyStyle.icon}">business</span>
                     <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
                 </div>` : ''}
                 <div class="flex items-center gap-2 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
@@ -207,7 +231,7 @@ function renderColumn2ClientSchedules(consolidatedMonthItems, isAdmin) {
     return clientItems.map(item => renderScheduleCard(item, { showClientProminent: false, isAdmin })).join('');
 }
 
-function renderColumn3Consolidated(consolidatedMonthItems, isAdmin) {
+function renderColumn3Consolidated(consolidatedMonthItems, isAdmin, companyColorIndexMap = null) {
     const filtered = filterConsolidatedSchedules(consolidatedMonthItems, state.filters);
     const groups = groupSchedulesByDate(filtered);
     const todayISO = getTodayISODate();
@@ -233,7 +257,7 @@ function renderColumn3Consolidated(consolidatedMonthItems, isAdmin) {
                 <span>${group.items.length} ${group.items.length === 1 ? 'SERVIÇO' : 'SERVIÇOS'}</span>
             </div>
             <div class="space-y-2.5 pl-1">
-                ${group.items.map(item => renderScheduleCard(item, { showClientProminent: true, isAdmin })).join('')}
+                ${group.items.map(item => renderScheduleCard(item, { showClientProminent: true, isAdmin, companyColorIndexMap })).join('')}
             </div>
         </div>`;
     }).join('');
@@ -256,6 +280,16 @@ export function renderGeneralSchedulingView() {
     });
     const countsMap = countSchedulesByCompany(consolidatedMonth);
 
+    const companyColorIndexMap = new Map();
+    [...(companies || [])]
+        .map(c => (typeof c === 'string' ? c : (c?.name || '')))
+        .map(n => n.trim().toUpperCase())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }))
+        .forEach((name, idx) => {
+            if (!companyColorIndexMap.has(name)) companyColorIndexMap.set(name, idx);
+        });
+
     const hasActiveFilters = Boolean(
         state.filters.clientSearch ||
         state.filters.periodStart ||
@@ -266,7 +300,7 @@ export function renderGeneralSchedulingView() {
 
     const col1Html = renderColumn1Clients(companies, countsMap);
     const col2Html = renderColumn2ClientSchedules(consolidatedMonth, isAdmin);
-    const col3Html = renderColumn3Consolidated(consolidatedMonth, isAdmin);
+    const col3Html = renderColumn3Consolidated(consolidatedMonth, isAdmin, companyColorIndexMap);
 
     const filtersBarHtml = `
         <div class="bg-white border border-[#e6d5a8] rounded-2xl p-2.5 shadow-sm space-y-2 shrink-0">
