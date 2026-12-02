@@ -15,6 +15,7 @@ import { reserveNextAssetId, prepareAssetPayload, parseAssetSequenceNumber, getA
 import { generateNextOrderId, saveDraftOrder, deleteDraftOrder, saveFastLocalDraft, getFastLocalDraft, clearFastLocalDraft } from './modules/orders/orders-service.js';
 import { initNativeFeatures } from './native.js';
 import { calculateRecurringDate, buildScheduledEventId, filterEventsOnSingleDelete, filterEventsOnGroupDelete, getEventCloudIdsToDelete, generateScheduledEvents, formatCompanyAddress, formatDateCardDisplay } from './modules/scheduling/scheduling-service.js';
+import { initGeneralSchedulingBindings, renderGeneralSchedulingView } from './modules/general-scheduling/general-scheduling-ui.js';
 import {
     isCurrentUserAdmin,
     isCurrentUserTechnician,
@@ -48,6 +49,9 @@ window.hidePrintLoadingOverlay = hidePrintLoadingOverlay;
 window.getChecklistPrintHTML = getChecklistPrintHTML;
 window.allAssetsList = allAssetsList;
 window.companies = companies;
+window.eventsList = eventsList;
+window.getCurrentUser = getCurrentUser;
+initGeneralSchedulingBindings();
 
 console.log('CRANE PRO: Iniciando carregamento do módulo app.js...');
 initNativeFeatures();
@@ -486,6 +490,7 @@ window.switchView = function(view) {
     currentView = view;
     const views = {
         dashboard: document.getElementById('dashboard-view'),
+        'general-scheduling': document.getElementById('general-scheduling-view'),
         assets: document.getElementById('assets-view'),
         users: document.getElementById('users-view'),
         'open-orders': document.getElementById('open-orders-view'),
@@ -495,6 +500,7 @@ window.switchView = function(view) {
     
     const navs = {
         dashboard: document.getElementById('nav-dashboard'),
+        'general-scheduling': document.getElementById('nav-general-scheduling'),
         assets: document.getElementById('nav-assets'),
         inspections: document.getElementById('nav-inspections'),
         templates: document.getElementById('nav-templates'),
@@ -606,6 +612,12 @@ window.switchView = function(view) {
     else if (view === 'reports') renderReportsView();
     else if (view === 'assets') renderAtivosView();
     else if (view === 'templates') renderTemplatesView();
+    else if (view === 'general-scheduling') {
+        window.companies = companies;
+        window.eventsList = eventsList;
+        window.allAssetsList = allAssetsList;
+        renderGeneralSchedulingView();
+    }
 
     try {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -637,6 +649,16 @@ window.switchView = function(view) {
             else if (currentView === 'open-orders') renderOpenOrders();
             else if (currentView === 'reports') renderReportsView();
             else if (currentView === 'assets') renderAtivosView();
+            else if (currentView === 'general-scheduling') {
+                window.companies = companies;
+                window.eventsList = eventsList;
+                window.allAssetsList = allAssetsList;
+                if (typeof window.reloadGeneralSchedulesAndRender === 'function') {
+                    window.reloadGeneralSchedulesAndRender();
+                } else {
+                    renderGeneralSchedulingView();
+                }
+            }
         }).catch(err => console.warn('Erro ao resincronizar ao alternar de menu:', err));
     }
 };

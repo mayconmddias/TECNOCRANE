@@ -1210,6 +1210,48 @@ export async function syncAllFromSupabase() {
             }
         }
 
+        // 8. General Schedules (Programação Geral)
+        try {
+            let dbGeneralSchedules = await dbFetchAll('general_schedules');
+            if (Array.isArray(dbGeneralSchedules)) {
+                const tenant = getTenantCode() || '001';
+                const localSchedules = await getDBValue('crane_general_schedules', []);
+                const remoteMapped = dbGeneralSchedules
+                    .filter(r => r && (!r.tenant_code || String(r.tenant_code) === String(tenant)))
+                    .map(r => ({
+                        id: String(r.id),
+                        companyId: r.company_id || null,
+                        empresa: r.empresa || '',
+                        serviceType: r.tipo_servico || 'OUTROS',
+                        baseServiceType: r.tipo_servico || 'OUTROS',
+                        customServiceType: r.tipo_servico_custom || '',
+                        date: r.data_programada || '',
+                        tecnicos: Array.isArray(r.tecnicos) ? r.tecnicos : [],
+                        equipamentoId: r.equipamento_id || '',
+                        equipamentoNome: r.equipamento_nome || '',
+                        local: r.local_execucao || '',
+                        description: r.descricao || '',
+                        status: r.status || 'AGENDADO',
+                        tenant_code: r.tenant_code || tenant,
+                        createdAt: r.created_at || null,
+                        updatedAt: r.updated_at || null,
+                        sync_status: 'synced'
+                    }));
+
+                const remoteMap = new Map(remoteMapped.map(item => [String(item.id), item]));
+                (localSchedules || []).forEach(localItem => {
+                    if (!localItem || !localItem.id) return;
+                    const id = String(localItem.id);
+                    if (!remoteMap.has(id) || (localItem.sync_status === 'pending_sync' && (localItem.updatedAt || '') >= (remoteMap.get(id)?.updatedAt || ''))) {
+                        remoteMap.set(id, localItem);
+                    }
+                });
+                await setDBValue('crane_general_schedules', Array.from(remoteMap.values()));
+            }
+        } catch (gsErr) {
+            console.warn('SUPABASE: Aviso ao sincronizar general_schedules (tabela pode ainda não existir):', gsErr);
+        }
+
         console.log('SUPABASE: Sincronização e migração concluídas com sucesso!');
         if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
             window.dispatchEvent(new CustomEvent('crane:cloud-synced'));

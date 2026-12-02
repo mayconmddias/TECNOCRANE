@@ -1179,6 +1179,11 @@
                     <span class="material-symbols-outlined text-[30px]">grid_view</span>
                     <span class="text-[11px] font-bold uppercase tracking-wider mt-1.5 leading-tight">PROGRAMAÇÃO</span>
                 </a>
+                <a id="nav-general-scheduling" onclick="window.switchView('general-scheduling')"
+                    class="flex flex-col items-center justify-center text-center py-4 px-3 rounded-[20px] min-h-[82px] text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
+                    <span class="material-symbols-outlined text-[30px]">calendar_month</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider mt-1.5 leading-tight">PROGRAMAÇÃO GERAL</span>
+                </a>
                 <a id="nav-reports" onclick="window.switchView('reports')"
                     class="flex flex-col items-center justify-center text-center py-4 px-3 rounded-[20px] min-h-[82px] text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
                     <span class="material-symbols-outlined text-[30px]">bar_chart</span>
@@ -1433,6 +1438,9 @@
 
                 <!-- VISTA: MEUS MODELOS -->
                 <div id="templates-view" class="hidden p-3 md:p-0 w-full max-w-full overflow-x-hidden h-full md:flex-1 md:min-h-0 md:overflow-y-auto"></div>
+
+                <!-- VISTA: PROGRAMAÇÃO GERAL -->
+                <div id="general-scheduling-view" class="hidden p-0 md:p-0 h-full md:flex-1 md:min-h-0 flex flex-col w-full max-w-full overflow-x-hidden"></div>
             </div>
         </main>
 
@@ -1500,7 +1508,11 @@
                     </button>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div class="grid grid-cols-2 gap-2.5 mb-4">
+                    <button id="mobile-nav-general-scheduling" onclick="window.switchView('general-scheduling'); window.toggleMobileMoreMenu(false);" class="bg-white hover:bg-[#fff8e0] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 border border-[#e6d5a8] cursor-pointer shadow-sm">
+                        <span class="material-symbols-outlined text-primary text-[26px]">calendar_month</span>
+                        <span class="text-[10px] font-bold uppercase text-[#1f1f1f] leading-tight">Programação<br>Geral</span>
+                    </button>
                     <button onclick="window.switchView('assets'); window.toggleMobileMoreMenu(false);" class="bg-white hover:bg-[#fff8e0] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 border border-[#e6d5a8] cursor-pointer shadow-sm">
                         <span class="material-symbols-outlined text-primary text-[26px]">precision_manufacturing</span>
                         <span class="text-[10px] font-bold uppercase text-[#1f1f1f] leading-tight">Empresas e<br>Ativos</span>
@@ -2880,6 +2892,79 @@
         </button>
     </div>
 
+
+    <!-- MODAL: CADASTRO / EDIÇÃO DE PROGRAMAÇÃO GERAL (z-[850]) -->
+    <div id="modal-general-schedule" class="fixed inset-0 z-[850] hidden overflow-y-auto">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="window.closeGeneralScheduleModal()"></div>
+        <div class="flex min-h-full items-center justify-center p-0 md:p-6">
+            <div class="relative bg-surface w-full h-screen md:h-auto md:max-w-2xl shadow-2xl border-0 md:border md:border-[#e6d5a8] rounded-none md:rounded-2xl flex flex-col overflow-hidden max-h-screen md:max-h-[90vh]">
+                <div class="p-card_padding border-b border-[#e6d5a8] flex justify-between items-center bg-[#fff8e0] shrink-0">
+                    <div>
+                        <h2 id="gs-modal-title" class="text-headline-lg font-bold uppercase text-[#1f1f1f]">NOVA PROGRAMAÇÃO GERAL</h2>
+                        <p class="text-label-sm text-[#6a6a6a] uppercase mt-0.5">AGENDAMENTO DE SERVIÇOS OPERACIONAIS</p>
+                    </div>
+                    <button type="button" onclick="window.closeGeneralScheduleModal()" class="w-10 h-10 flex items-center justify-center rounded-full text-[#6a6a6a] hover:text-[#1f1f1f] hover:bg-white/60 transition-colors cursor-pointer">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="p-card_padding overflow-y-auto flex-1 space-y-4">
+                    <!-- 1. CLIENTE -->
+                    <div class="space-y-1.5">
+                        <label class="text-label-md font-bold uppercase text-on-surface-variant">1. Cliente *</label>
+                        <input type="text" id="gs-modal-company-search" oninput="window.filterGeneralModalCompanies(this.value)" placeholder="PESQUISAR CLIENTE PELO NOME..." class="w-full bg-surface-container-low border border-outline py-2 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary">
+                        <select id="gs-modal-company" onchange="window.updateGeneralModalAssets()" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary"></select>
+                    </div>
+
+                    <!-- 2. TIPO DE SERVIÇO E 3. DATA -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-label-md font-bold uppercase text-on-surface-variant">2. Tipo de Serviço *</label>
+                            <select id="gs-modal-service-type" onchange="window.handleGeneralServiceTypeChange(this.value)" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary"></select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-label-md font-bold uppercase text-on-surface-variant">3. Data da Programação *</label>
+                            <input type="date" id="gs-modal-date" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                    </div>
+
+                    <div id="gs-modal-custom-service-wrapper" class="hidden space-y-1.5">
+                        <label class="text-label-md font-bold uppercase text-on-surface-variant">Especifique o Tipo de Serviço *</label>
+                        <input type="text" id="gs-modal-custom-service" placeholder="EX: MANUTENÇÃO CORRETIVA EM BARRAMENTO" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+
+                    <!-- 4. TÉCNICOS RESPONSÁVEIS -->
+                    <div class="space-y-1.5">
+                        <label class="text-label-md font-bold uppercase text-on-surface-variant">4. Técnicos Responsáveis</label>
+                        <div id="gs-modal-technicians" class="flex flex-wrap gap-2 p-2.5 bg-surface-container-low border border-outline rounded-xl max-h-36 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- 5. EQUIPAMENTO (OPCIONAL) E 6. LOCAL DE EXECUÇÃO -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-label-md font-bold uppercase text-on-surface-variant">5. Equipamento (Opcional)</label>
+                            <select id="gs-modal-equipment" onchange="window.applyEquipmentLocationToGeneralModal()" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary"></select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-label-md font-bold uppercase text-on-surface-variant">6. Local de Execução</label>
+                            <input type="text" id="gs-modal-local" placeholder="EX: GALPÃO B - USINAGEM" class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                    </div>
+
+                    <!-- 7. DESCRIÇÃO / OBSERVAÇÕES -->
+                    <div class="space-y-1.5">
+                        <label class="text-label-md font-bold uppercase text-on-surface-variant">7. Descrição / Observações</label>
+                        <textarea id="gs-modal-description" rows="3" placeholder="DETALHES ADICIONAIS DO SERVIÇO PROGRAMADO..." class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="p-card_padding border-t border-[#e6d5a8] bg-[#fff8e0]/60 grid grid-cols-2 gap-3 shrink-0">
+                    <button type="button" onclick="window.closeGeneralScheduleModal()" class="border border-outline bg-white text-[#1f1f1f] hover:bg-zinc-50 font-bold p-3 uppercase rounded-xl text-center cursor-pointer">CANCELAR</button>
+                    <button type="button" onclick="window.saveGeneralScheduleForm()" class="bg-[#fa520f] text-white font-bold p-3 uppercase hover:brightness-110 shadow-md rounded-xl text-center cursor-pointer">SALVAR PROGRAMAÇÃO</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- SCRIPTS -->
     <script type="module" src="./src/auth.js"></script>
