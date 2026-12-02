@@ -25,7 +25,8 @@ import {
     groupSchedulesByDate,
     countSchedulesByCompany,
     mergeGeneralSchedulesLists,
-    saveGeneralScheduleRecord
+    saveGeneralScheduleRecord,
+    deleteGeneralScheduleRecord
 } from './general-scheduling-service.js';
 
 describe('Módulo Programação Geral (general-scheduling-service)', () => {
@@ -188,5 +189,15 @@ describe('Módulo Programação Geral (general-scheduling-service)', () => {
         expect(savedRecord.status).toBe('AGENDADO');
         expect(list.length).toBe(1);
         expect(formatDateBR(savedRecord.date)).toBe('15/12/2026');
+    });
+
+    it('deve excluir permanentemente uma programação manual mantendo as demais', async () => {
+        const list = [
+            { id: 'gs_1', empresa: 'A', date: '2026-12-10' },
+            { id: 'gs_2', empresa: 'B', date: '2026-12-11' }
+        ];
+        const remaining = await deleteGeneralScheduleRecord('gs_1', list);
+        expect(remaining.length).toBe(1);
+        expect(remaining[0].id).toBe('gs_2');
     });
 });

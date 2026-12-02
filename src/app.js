@@ -601,6 +601,16 @@ window.switchView = function(view) {
             headerOrdersControls.classList.add('md:hidden');
         }
     }
+    const headerGeneralControls = document.getElementById('header-general-scheduling-controls');
+    if (headerGeneralControls) {
+        if (view === 'general-scheduling') {
+            headerGeneralControls.classList.remove('md:hidden');
+            headerGeneralControls.classList.add('md:flex');
+        } else {
+            headerGeneralControls.classList.remove('md:flex');
+            headerGeneralControls.classList.add('md:hidden');
+        }
+    }
 
     if (view === 'dashboard') {
         renderAssets();
@@ -616,6 +626,7 @@ window.switchView = function(view) {
         window.companies = companies;
         window.eventsList = eventsList;
         window.allAssetsList = allAssetsList;
+        window.usersList = usersList;
         renderGeneralSchedulingView();
     }
 
@@ -653,6 +664,7 @@ window.switchView = function(view) {
                 window.companies = companies;
                 window.eventsList = eventsList;
                 window.allAssetsList = allAssetsList;
+                window.usersList = usersList;
                 if (typeof window.reloadGeneralSchedulesAndRender === 'function') {
                     window.reloadGeneralSchedulesAndRender();
                 } else {

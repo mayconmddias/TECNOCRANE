@@ -1,6 +1,7 @@
 // Crane Pro - Interface do Módulo Programação Geral (3 Colunas + Mobile)
 
 import { escapeHTML } from '../../utils.js';
+import { getDBValue } from '../../data.js';
 import { isCurrentUserAdmin } from '../auth/auth-permissions.js';
 import {
     GENERAL_SCHEDULE_STATUS,
@@ -13,7 +14,8 @@ import {
     formatDateBR,
     getTodayISODate,
     loadGeneralSchedules,
-    saveGeneralScheduleRecord
+    saveGeneralScheduleRecord,
+    deleteGeneralScheduleRecord
 } from './general-scheduling-service.js';
 
 const MONTH_NAMES_PT = [
@@ -94,7 +96,7 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
         `;
     } else if (isAdmin) {
         actionsHtml = `
-            <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="window.openGeneralScheduleModal('${escapeHTML(item.id)}')" class="px-2 py-1 rounded-lg border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">edit</span>Editar
                 </button>
@@ -103,9 +105,12 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
                     <span class="material-symbols-outlined text-[14px]">check_circle</span>Concluir
                 </button>` : ''}
                 ${item.status !== GENERAL_SCHEDULE_STATUS.CANCELADO ? `
-                <button type="button" onclick="window.updateGeneralScheduleStatus('${escapeHTML(item.id)}', 'CANCELADO')" class="px-2 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-[10px] font-bold uppercase text-red-700 flex items-center gap-1 cursor-pointer">
+                <button type="button" onclick="window.updateGeneralScheduleStatus('${escapeHTML(item.id)}', 'CANCELADO')" class="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1 cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">cancel</span>Cancelar
                 </button>` : ''}
+                <button type="button" onclick="window.deleteGeneralSchedule('${escapeHTML(item.id)}')" class="px-2 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-[10px] font-bold uppercase text-red-700 flex items-center gap-1 cursor-pointer" title="Excluir permanentemente">
+                    <span class="material-symbols-outlined text-[14px]">delete</span>Excluir
+                </button>
             </div>
         `;
     }
@@ -299,29 +304,30 @@ export function renderGeneralSchedulingView() {
         </div>
     `;
 
-    root.innerHTML = `
-        <!-- CABEÇALHO MENSAL + BOTÃO NOVA PROGRAMAÇÃO -->
-        <div class="w-full bg-[#fff8e0] text-[#1f1f1f] py-2.5 px-4 flex flex-wrap items-center justify-between gap-2 shadow-sm border border-[#e6d5a8] md:rounded-2xl shrink-0 select-none">
-            <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[#fa520f] text-[22px]">calendar_month</span>
-                <span class="font-extrabold text-xs md:text-sm uppercase tracking-wider">PROGRAMAÇÃO GERAL</span>
-            </div>
+    // Sincroniza controles na barra superior desktop (<header>)
+    const headerMonthEl = document.getElementById('gs-header-month-display');
+    if (headerMonthEl) headerMonthEl.textContent = monthLabel;
+    const headerNewBtn = document.getElementById('gs-header-new-btn');
+    if (headerNewBtn) headerNewBtn.classList.toggle('hidden', !isAdmin);
 
-            <div class="flex items-center gap-2 mx-auto md:mx-0">
+    root.innerHTML = `
+        <!-- CABEÇALHO MENSAL + BOTÃO NOVA PROGRAMAÇÃO (EXCLUSIVO MOBILE / APK) -->
+        <div class="w-full bg-[#fff8e0] text-[#1f1f1f] py-2.5 px-4 flex md:hidden flex-wrap items-center justify-between gap-2 shadow-sm border-b border-[#e6d5a8] shrink-0 select-none">
+            <div class="flex items-center gap-2">
                 <button type="button" onclick="window.changeGeneralScheduleMonth(-1)" class="w-8 h-8 rounded-xl bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Mês Anterior">
                     <span class="material-symbols-outlined text-[20px]">chevron_left</span>
                 </button>
-                <span id="gs-month-display" class="font-extrabold text-xs md:text-sm tracking-wider uppercase min-w-[140px] text-center">${monthLabel}</span>
+                <span id="gs-month-display" class="font-extrabold text-xs tracking-wider uppercase min-w-[125px] text-center">${monthLabel}</span>
                 <button type="button" onclick="window.changeGeneralScheduleMonth(1)" class="w-8 h-8 rounded-xl bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Próximo Mês">
                     <span class="material-symbols-outlined text-[20px]">chevron_right</span>
                 </button>
             </div>
 
             ${isAdmin ? `
-            <button type="button" onclick="window.openGeneralScheduleModal()" class="bg-[#fa520f] hover:brightness-110 text-white font-extrabold py-2 px-3.5 rounded-xl flex items-center gap-1.5 text-xs uppercase shadow-sm transition-all cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                <span>NOVA PROGRAMAÇÃO</span>
-            </button>` : `<div class="text-[11px] font-bold uppercase text-[#6a6a6a]">MODO VISUALIZAÇÃO</div>`}
+            <button type="button" onclick="window.openGeneralScheduleModal()" class="bg-[#fa520f] hover:brightness-110 text-white font-extrabold py-1.5 px-3 rounded-xl flex items-center gap-1 text-[11px] uppercase shadow-sm transition-all cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                <span>NOVA</span>
+            </button>` : `<div class="text-[10px] font-bold uppercase text-[#6a6a6a]">VISUALIZAÇÃO</div>`}
         </div>
 
         <!-- NAVEGAÇÃO MOBILE POR ABAS -->
@@ -376,8 +382,18 @@ export function renderGeneralSchedulingView() {
     `;
 }
 
-function populateModalForm(scheduleToEdit = null) {
-    const { companies, assets, users } = getAppContext();
+async function populateModalForm(scheduleToEdit = null) {
+    const { companies, users } = getAppContext();
+    let resolvedUsers = Array.isArray(users) ? users : [];
+    if (resolvedUsers.length === 0) {
+        try {
+            const dbUsers = await getDBValue('crane_users', []);
+            if (Array.isArray(dbUsers) && dbUsers.length > 0) {
+                resolvedUsers = dbUsers;
+                if (typeof window !== 'undefined') window.usersList = dbUsers;
+            }
+        } catch (_) {}
+    }
     const companySearchEl = document.getElementById('gs-modal-company-search');
     const companySelectEl = document.getElementById('gs-modal-company');
     const serviceSelectEl = document.getElementById('gs-modal-service-type');
@@ -425,7 +441,7 @@ function populateModalForm(scheduleToEdit = null) {
 
     if (techsContainer) {
         const selectedTechs = new Set((scheduleToEdit?.tecnicos || []).map(t => t.toUpperCase()));
-        const internalUsers = [...(users || [])]
+        const internalUsers = [...resolvedUsers]
             .filter(u => u && u.name)
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 
@@ -435,8 +451,8 @@ function populateModalForm(scheduleToEdit = null) {
             techsContainer.innerHTML = internalUsers.map(u => {
                 const checked = selectedTechs.has(u.name.trim().toUpperCase()) ? 'checked' : '';
                 return `
-                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] cursor-pointer text-xs font-bold uppercase text-[#1f1f1f]">
-                    <input type="checkbox" class="gs-tech-checkbox rounded border-outline text-[#fa520f] focus:ring-[#fa520f]" value="${escapeHTML(u.name.trim())}" ${checked}>
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] cursor-pointer text-xs font-bold uppercase text-[#1f1f1f] select-none">
+                    <input type="checkbox" class="gs-tech-checkbox rounded border-outline text-[#fa520f] focus:ring-[#fa520f] cursor-pointer" value="${escapeHTML(u.name.trim())}" ${checked}>
                     <span>${escapeHTML(u.name.toUpperCase())}</span>
                 </label>`;
             }).join('');
@@ -502,14 +518,14 @@ export function initGeneralSchedulingBindings() {
         renderGeneralSchedulingView();
     };
 
-    window.openGeneralScheduleModal = (scheduleId = null) => {
+    window.openGeneralScheduleModal = async (scheduleId = null) => {
         const { currentUser } = getAppContext();
         if (!isCurrentUserAdmin(currentUser)) {
             window.showAlert?.('APENAS ADMINISTRADORES PODEM CADASTRAR OU EDITAR PROGRAMAÇÕES.', 'warning');
             return;
         }
         const existing = scheduleId ? manualSchedulesStore.find(s => String(s.id) === String(scheduleId)) : null;
-        populateModalForm(existing || null);
+        await populateModalForm(existing || null);
         document.getElementById('modal-general-schedule')?.classList.remove('hidden');
     };
 
@@ -636,6 +652,36 @@ export function initGeneralSchedulingBindings() {
             window.showAlert?.(`PROGRAMAÇÃO MARCADA COMO ${newStatus}.`, 'success');
         } catch (err) {
             window.showAlert?.(`ERRO AO ATUALIZAR STATUS: ${err.message || err}`, 'error');
+        }
+    };
+
+    window.deleteGeneralSchedule = (scheduleId) => {
+        const { currentUser } = getAppContext();
+        if (!isCurrentUserAdmin(currentUser)) {
+            window.showAlert?.('APENAS ADMINISTRADORES PODEM EXCLUIR PROGRAMAÇÕES.', 'warning');
+            return;
+        }
+        const existing = manualSchedulesStore.find(s => String(s.id) === String(scheduleId));
+        if (!existing) return;
+
+        const doDelete = async () => {
+            try {
+                manualSchedulesStore = await deleteGeneralScheduleRecord(scheduleId, manualSchedulesStore);
+                renderGeneralSchedulingView();
+                window.showAlert?.('PROGRAMAÇÃO EXCLUÍDA COM SUCESSO!', 'success');
+            } catch (err) {
+                window.showAlert?.(`ERRO AO EXCLUIR PROGRAMAÇÃO: ${err.message || err}`, 'error');
+            }
+        };
+
+        if (typeof window.showAlert === 'function') {
+            window.showAlert(
+                `DESEJA EXCLUIR PERMANENTEMENTE A PROGRAMAÇÃO DE "${(existing.empresa || '').toUpperCase()}" (${formatDateBR(existing.date)})?`,
+                'warning',
+                doDelete
+            );
+        } else {
+            doDelete();
         }
     };
 

@@ -413,3 +413,17 @@ export async function deleteGeneralScheduleFromCloud(scheduleId) {
         console.warn('CRANE GENERAL SCHEDULES: Erro ao excluir na nuvem:', e);
     }
 }
+
+/**
+ * Exclui permanentemente uma programação manual do IndexedDB e da nuvem (Supabase).
+ */
+export async function deleteGeneralScheduleRecord(scheduleId, currentList = []) {
+    if (!scheduleId) return Array.isArray(currentList) ? [...currentList] : [];
+    const targetId = String(scheduleId);
+    const nextList = (Array.isArray(currentList) ? currentList : []).filter(
+        item => item && String(item.id) !== targetId
+    );
+    await setDBValue('crane_general_schedules', nextList);
+    await deleteGeneralScheduleFromCloud(targetId);
+    return nextList;
+}

@@ -1149,6 +1149,29 @@
                         <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">ORDENS DE SERVIÇO EM ABERTO</span>
                     </div>
                 </div>
+
+                <!-- TÍTULOS E CONTROLES DESKTOP DE PROGRAMAÇÃO GERAL NO CABEÇALHO SUPERIOR -->
+                <div id="header-general-scheduling-controls" class="hidden md:hidden absolute left-[312px] right-16 top-0 bottom-0 items-center pointer-events-none z-10">
+                    <div class="w-full flex items-center justify-between gap-4 pointer-events-auto">
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="material-symbols-outlined text-[#fa520f] text-[20px]">calendar_month</span>
+                            <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">PROGRAMAÇÃO GERAL</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="window.changeGeneralScheduleMonth(-1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Mês Anterior">
+                                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                            </button>
+                            <span id="gs-header-month-display" class="font-extrabold text-xs tracking-wider uppercase min-w-[130px] text-center text-[#1f1f1f]">DEZEMBRO / 2026</span>
+                            <button type="button" onclick="window.changeGeneralScheduleMonth(1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Próximo Mês">
+                                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                            </button>
+                        </div>
+                        <button id="gs-header-new-btn" type="button" onclick="window.openGeneralScheduleModal()" class="bg-[#fa520f] hover:brightness-110 text-white font-extrabold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-[11px] uppercase shadow-sm transition-all cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                            <span>NOVA PROGRAMAÇÃO</span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="flex items-center gap-3">
