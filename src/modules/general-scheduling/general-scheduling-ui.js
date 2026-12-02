@@ -119,7 +119,11 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
     <div class="bg-white border border-[#e6d5a8] rounded-2xl p-3.5 shadow-sm hover:shadow-md transition-all space-y-2 ${cardOpacity}">
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
-                ${showClientProminent ? `<p class="text-sm font-black uppercase text-[#1f1f1f] truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</p>` : ''}
+                ${showClientProminent ? `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 max-w-full mb-1">
+                    <span class="material-symbols-outlined text-[14px] text-indigo-700 shrink-0">business</span>
+                    <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
+                </div>` : ''}
                 <div class="flex items-center gap-2 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
                     <span class="text-xs font-extrabold uppercase text-[#fa520f]">${escapeHTML(formatDateBR(item.date))}</span>
                     <span class="text-xs font-extrabold uppercase text-[#1f1f1f]">• ${escapeHTML(item.serviceType)}</span>
