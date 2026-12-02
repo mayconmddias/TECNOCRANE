@@ -2959,7 +2959,16 @@
                     <!-- 4. TÉCNICOS RESPONSÁVEIS -->
                     <div class="space-y-1.5">
                         <label class="text-label-md font-bold uppercase text-on-surface-variant">4. Técnicos Responsáveis</label>
-                        <div id="gs-modal-technicians" class="flex flex-wrap gap-2 p-2.5 bg-surface-container-low border border-outline rounded-xl max-h-36 overflow-y-auto"></div>
+                        <div id="gs-modal-tech-wrapper" class="relative">
+                            <button type="button" id="gs-modal-tech-trigger" onclick="window.toggleGeneralTechDropdown(event)"
+                                class="w-full bg-surface-container-low border border-outline py-2.5 px-3 text-body-md font-bold uppercase text-on-surface rounded-xl outline-none focus:ring-2 focus:ring-primary flex items-center justify-between gap-2 cursor-pointer text-left">
+                                <span id="gs-modal-tech-label" class="truncate">SELECIONAR TÉCNICOS...</span>
+                                <span class="material-symbols-outlined text-[20px] shrink-0 text-[#6a6a6a]">expand_more</span>
+                            </button>
+                            <div id="gs-modal-tech-dropdown" class="hidden absolute left-0 right-0 mt-1 z-50 bg-white border border-[#e6d5a8] rounded-xl shadow-xl max-h-52 overflow-y-auto p-1.5">
+                                <div id="gs-modal-technicians" class="flex flex-col divide-y divide-[#f3ebd3]"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 5. EQUIPAMENTO (OPCIONAL) E 6. LOCAL DE EXECUÇÃO -->

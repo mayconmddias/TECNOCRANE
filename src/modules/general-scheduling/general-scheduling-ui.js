@@ -439,6 +439,8 @@ async function populateModalForm(scheduleToEdit = null) {
         dateInput.value = scheduleToEdit?.date || getTodayISODate();
     }
 
+    document.getElementById('gs-modal-tech-dropdown')?.classList.add('hidden');
+
     if (techsContainer) {
         const selectedTechs = new Set((scheduleToEdit?.tecnicos || []).map(t => t.toUpperCase()));
         const internalUsers = [...resolvedUsers]
@@ -446,18 +448,20 @@ async function populateModalForm(scheduleToEdit = null) {
             .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 
         if (internalUsers.length === 0) {
-            techsContainer.innerHTML = `<p class="text-xs text-[#6a6a6a] uppercase">Nenhum técnico cadastrado no Cadastro Interno.</p>`;
+            techsContainer.innerHTML = `<p class="text-xs text-[#6a6a6a] uppercase p-2">Nenhum técnico cadastrado no Cadastro Interno.</p>`;
         } else {
             techsContainer.innerHTML = internalUsers.map(u => {
                 const checked = selectedTechs.has(u.name.trim().toUpperCase()) ? 'checked' : '';
                 return `
-                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] cursor-pointer text-xs font-bold uppercase text-[#1f1f1f] select-none">
-                    <input type="checkbox" class="gs-tech-checkbox rounded border-outline text-[#fa520f] focus:ring-[#fa520f] cursor-pointer" value="${escapeHTML(u.name.trim())}" ${checked}>
-                    <span>${escapeHTML(u.name.toUpperCase())}</span>
+                <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[#fff8e0] cursor-pointer text-xs font-bold uppercase text-[#1f1f1f] select-none transition-colors">
+                    <input type="checkbox" onchange="window.updateGeneralTechDropdownLabel()" class="gs-tech-checkbox w-4 h-4 rounded border-outline text-[#fa520f] focus:ring-[#fa520f] cursor-pointer shrink-0" value="${escapeHTML(u.name.trim())}" ${checked}>
+                    <span class="truncate">${escapeHTML(u.name.toUpperCase())}</span>
                 </label>`;
             }).join('');
         }
     }
+
+    window.updateGeneralTechDropdownLabel?.();
 
     window.updateGeneralModalAssets(scheduleToEdit?.equipamentoId || '');
     if (localInput) localInput.value = scheduleToEdit?.local || '';
@@ -468,6 +472,30 @@ export function initGeneralSchedulingBindings() {
     if (typeof window === 'undefined') return;
 
     window.renderGeneralSchedulingView = renderGeneralSchedulingView;
+
+    window.toggleGeneralTechDropdown = (event) => {
+        if (event) {
+            event.stopPropagation();
+        }
+        document.getElementById('gs-modal-tech-dropdown')?.classList.toggle('hidden');
+    };
+
+    window.updateGeneralTechDropdownLabel = () => {
+        const labelEl = document.getElementById('gs-modal-tech-label');
+        if (!labelEl) return;
+        const selected = Array.from(document.querySelectorAll('.gs-tech-checkbox:checked'))
+            .map(el => (el.value || '').trim().toUpperCase())
+            .filter(Boolean);
+        labelEl.textContent = selected.length > 0 ? selected.join(', ') : 'SELECIONAR TÉCNICOS...';
+    };
+
+    document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('gs-modal-tech-wrapper');
+        const dropdown = document.getElementById('gs-modal-tech-dropdown');
+        if (wrapper && dropdown && !dropdown.classList.contains('hidden') && !wrapper.contains(e.target)) {
+            dropdown.classList.add('hidden');
+        }
+    });
 
     window.reloadGeneralSchedulesAndRender = async () => {
         try {
