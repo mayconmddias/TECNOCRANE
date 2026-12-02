@@ -123,32 +123,56 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
             <span class="material-symbols-outlined text-[18px]">more_vert</span>
         </button>` : '';
 
-    return `
-    <div class="bg-white border border-[#e6d5a8] rounded-2xl p-3 shadow-sm hover:shadow-md transition-all space-y-1.5 ${cardOpacity}">
+    const topHeaderHtml = showClientProminent
+        ? `
         <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1">
-                ${showClientProminent ? `
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border max-w-full mb-1 ${resolvedCompanyStyle.box}">
-                    <span class="material-symbols-outlined text-[14px] shrink-0 ${resolvedCompanyStyle.icon}">business</span>
-                    <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
-                </div>` : ''}
-                <div class="flex items-center gap-1.5 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
-                    <span class="text-xs font-extrabold uppercase text-[#fa520f]">${escapeHTML(formatDateBR(item.date))}</span>
-                    ${!item.isPreventive ? `<span class="text-xs font-extrabold uppercase text-[#1f1f1f]">• ${escapeHTML(item.serviceType)}</span>` : ''}
-                    ${getOriginBadgeHtml(item.isPreventive)}
-                </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border max-w-[70%] ${resolvedCompanyStyle.box}">
+                <span class="material-symbols-outlined text-[14px] shrink-0 ${resolvedCompanyStyle.icon}">business</span>
+                <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
                 ${getStatusBadgeHtml(item.status)}
                 ${menuBtnHtml}
             </div>
         </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="text-xs font-extrabold uppercase text-[#fa520f]">${escapeHTML(formatDateBR(item.date))}</span>
+                ${!item.isPreventive ? `<span class="text-xs font-extrabold uppercase text-[#1f1f1f]">• ${escapeHTML(item.serviceType)}</span>` : ''}
+            </div>
+            <div class="shrink-0 ml-auto">
+                ${getOriginBadgeHtml(item.isPreventive)}
+            </div>
+        </div>`
+        : `
+        <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase text-[#fa520f]">${escapeHTML(formatDateBR(item.date))}</span>
+            <div class="flex items-center gap-1 shrink-0">
+                ${getStatusBadgeHtml(item.status)}
+                ${menuBtnHtml}
+            </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold uppercase text-[#1f1f1f] min-w-0">${escapeHTML(item.serviceType)}</span>
+            <div class="shrink-0 ml-auto">
+                ${getOriginBadgeHtml(item.isPreventive)}
+            </div>
+        </div>`;
+
+    const equipLocalRowHtml = (equipText || item.local) ? `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+            ${equipText ? `<div class="flex items-center gap-1.5 min-w-0"><span class="material-symbols-outlined text-[15px] text-[#fa520f] shrink-0">precision_manufacturing</span><span class="font-bold uppercase truncate">${equipText}</span></div>` : ''}
+            ${item.local ? `<div class="flex items-center gap-1.5 ml-auto min-w-0"><span class="material-symbols-outlined text-[15px] text-[#6a6a6a] shrink-0">location_on</span><span class="uppercase truncate">${escapeHTML(item.local)}</span></div>` : ''}
+        </div>` : '';
+
+    return `
+    <div class="bg-white border border-[#e6d5a8] rounded-2xl p-3 shadow-sm hover:shadow-md transition-all space-y-1.5 ${cardOpacity}">
+        ${topHeaderHtml}
 
         ${item.description ? `<p class="text-xs text-[#4b5563] uppercase leading-snug">${escapeHTML(item.description)}</p>` : ''}
 
         <div class="grid grid-cols-1 gap-1 text-[11px] text-[#4b5563] pt-1 border-t border-[#f3ebd3]">
-            ${equipText ? `<div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#fa520f]">precision_manufacturing</span><span class="font-bold uppercase truncate">${equipText}</span></div>` : ''}
-            ${item.local ? `<div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#6a6a6a]">location_on</span><span class="uppercase truncate">${escapeHTML(item.local)}</span></div>` : ''}
+            ${equipLocalRowHtml}
             <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#6a6a6a]">engineering</span><span class="uppercase truncate">${tecnicosText}</span></div>
         </div>
     </div>`;
