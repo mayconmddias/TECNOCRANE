@@ -98,9 +98,9 @@ function getStatusBadgeHtml(status) {
 
 function getOriginBadgeHtml(isPreventive) {
     if (isPreventive) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-sky-100 text-sky-800 border border-sky-200 flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[12px]">event_repeat</span>INSPEÇÃO PREVENTIVA</span>`;
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-sky-100 text-sky-800 border border-sky-200 inline-flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[11px]">event_repeat</span>INSP. PREVENTIVA</span>`;
     }
-    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#fff8e0] text-[#b45309] border border-[#e6d5a8] flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[12px]">edit_calendar</span>PROGRAMAÇÃO GERAL</span>`;
+    return `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-[#fff8e0] text-[#b45309] border border-[#e6d5a8] inline-flex items-center gap-1 w-fit"><span class="material-symbols-outlined text-[11px]">edit_calendar</span>PRO. GERAL</span>`;
 }
 
 function renderScheduleCard(item, { showClientProminent = false, isAdmin = false, companyStyle = null } = {}) {
@@ -114,37 +114,17 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
         ? item.tecnicos.map(t => escapeHTML(t)).join(', ')
         : 'NÃO ATRIBUÍDO';
 
-    let actionsHtml = '';
-    if (item.isPreventive) {
-        actionsHtml = `
-            <button type="button" onclick="window.openPreventiveFromGeneral('${escapeHTML(item.date)}')" class="text-[11px] font-bold uppercase text-sky-700 hover:text-sky-900 flex items-center gap-1 cursor-pointer">
-                <span class="material-symbols-outlined text-[15px]">open_in_new</span>
-                <span>Abrir na Programação</span>
-            </button>
-        `;
-    } else if (isAdmin) {
-        actionsHtml = `
-            <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="window.openGeneralScheduleModal('${escapeHTML(item.id)}')" class="px-2 py-1 rounded-lg border border-[#e6d5a8] bg-white hover:bg-[#fff8e0] text-[10px] font-bold uppercase text-[#1f1f1f] flex items-center gap-1 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">edit</span>Editar
-                </button>
-                ${item.status !== GENERAL_SCHEDULE_STATUS.CONCLUIDO ? `
-                <button type="button" onclick="window.updateGeneralScheduleStatus('${escapeHTML(item.id)}', 'CONCLUÍDO')" class="px-2 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">check_circle</span>Concluir
-                </button>` : ''}
-                ${item.status !== GENERAL_SCHEDULE_STATUS.CANCELADO ? `
-                <button type="button" onclick="window.updateGeneralScheduleStatus('${escapeHTML(item.id)}', 'CANCELADO')" class="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1 cursor-pointer">
-                    <span class="material-symbols-outlined text-[14px]">cancel</span>Cancelar
-                </button>` : ''}
-                <button type="button" onclick="window.deleteGeneralSchedule('${escapeHTML(item.id)}')" class="px-2 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-[10px] font-bold uppercase text-red-700 flex items-center gap-1 cursor-pointer" title="Excluir permanentemente">
-                    <span class="material-symbols-outlined text-[14px]">delete</span>Excluir
-                </button>
-            </div>
-        `;
-    }
+    const showMenuBtn = item.isPreventive || isAdmin;
+    const menuBtnHtml = showMenuBtn ? `
+        <button type="button"
+            onclick="window.toggleGeneralScheduleCardMenu(event, '${escapeHTML(item.id)}', ${item.isPreventive ? 'true' : 'false'}, '${escapeHTML(item.status)}', '${escapeHTML(item.date)}')"
+            class="w-7 h-7 rounded-lg hover:bg-[#fff8e0] text-[#6a6a6a] hover:text-[#1f1f1f] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            title="Ações">
+            <span class="material-symbols-outlined text-[18px]">more_vert</span>
+        </button>` : '';
 
     return `
-    <div class="bg-white border border-[#e6d5a8] rounded-2xl p-3.5 shadow-sm hover:shadow-md transition-all space-y-2 ${cardOpacity}">
+    <div class="bg-white border border-[#e6d5a8] rounded-2xl p-3 shadow-sm hover:shadow-md transition-all space-y-1.5 ${cardOpacity}">
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
                 ${showClientProminent ? `
@@ -152,13 +132,15 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
                     <span class="material-symbols-outlined text-[14px] shrink-0 ${resolvedCompanyStyle.icon}">business</span>
                     <span class="text-xs font-black uppercase truncate">${escapeHTML(item.empresa || 'CLIENTE NÃO INFORMADO')}</span>
                 </div>` : ''}
-                <div class="flex items-center gap-2 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
+                <div class="flex items-center gap-1.5 flex-wrap ${showClientProminent ? 'mt-0.5' : ''}">
                     <span class="text-xs font-extrabold uppercase text-[#fa520f]">${escapeHTML(formatDateBR(item.date))}</span>
-                    <span class="text-xs font-extrabold uppercase text-[#1f1f1f]">• ${escapeHTML(item.serviceType)}</span>
+                    ${!item.isPreventive ? `<span class="text-xs font-extrabold uppercase text-[#1f1f1f]">• ${escapeHTML(item.serviceType)}</span>` : ''}
+                    ${getOriginBadgeHtml(item.isPreventive)}
                 </div>
             </div>
-            <div class="shrink-0">
+            <div class="flex items-center gap-1 shrink-0">
                 ${getStatusBadgeHtml(item.status)}
+                ${menuBtnHtml}
             </div>
         </div>
 
@@ -168,11 +150,6 @@ function renderScheduleCard(item, { showClientProminent = false, isAdmin = false
             ${equipText ? `<div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#fa520f]">precision_manufacturing</span><span class="font-bold uppercase truncate">${equipText}</span></div>` : ''}
             ${item.local ? `<div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#6a6a6a]">location_on</span><span class="uppercase truncate">${escapeHTML(item.local)}</span></div>` : ''}
             <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-[#6a6a6a]">engineering</span><span class="uppercase truncate">${tecnicosText}</span></div>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-1.5 flex-wrap">
-            ${getOriginBadgeHtml(item.isPreventive)}
-            ${actionsHtml}
         </div>
     </div>`;
 }
@@ -603,7 +580,73 @@ export function initGeneralSchedulingBindings() {
         if (wrapper && dropdown && !dropdown.classList.contains('hidden') && !wrapper.contains(e.target)) {
             dropdown.classList.add('hidden');
         }
+        if (!e.target.closest('#gs-card-floating-menu') && !e.target.closest('button[onclick*="toggleGeneralScheduleCardMenu"]')) {
+            document.getElementById('gs-card-floating-menu')?.remove();
+        }
     });
+
+    window.toggleGeneralScheduleCardMenu = (event, itemId, isPreventive, status, dateStr) => {
+        if (event) {
+            event.stopPropagation();
+            event.preventDefault();
+        }
+        const existing = document.getElementById('gs-card-floating-menu');
+        const sameTarget = existing && existing.dataset.itemId === String(itemId);
+        existing?.remove();
+        if (sameTarget) return;
+
+        const btn = event?.currentTarget || event?.target?.closest('button');
+        const rect = btn?.getBoundingClientRect();
+
+        const menu = document.createElement('div');
+        menu.id = 'gs-card-floating-menu';
+        menu.dataset.itemId = String(itemId);
+        menu.className = 'fixed z-[1000] bg-white border border-zinc-200 shadow-2xl rounded-2xl w-48 py-1.5 px-1.5 flex flex-col gap-0.5 select-none';
+
+        if (isPreventive) {
+            menu.innerHTML = `
+                <button type="button" onclick="document.getElementById('gs-card-floating-menu')?.remove(); window.openPreventiveFromGeneral('${escapeHTML(dateStr)}')"
+                    class="w-full text-left px-3 py-2 text-xs font-extrabold uppercase hover:bg-sky-50 text-sky-800 rounded-xl transition-colors flex items-center gap-2.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-sky-700">open_in_new</span> ABRIR NA PROGRAMAÇÃO
+                </button>
+            `;
+        } else {
+            menu.innerHTML = `
+                <button type="button" onclick="document.getElementById('gs-card-floating-menu')?.remove(); window.openGeneralScheduleModal('${escapeHTML(itemId)}')"
+                    class="w-full text-left px-3 py-2 text-xs font-extrabold uppercase hover:bg-[#fff8e0] text-[#1f1f1f] rounded-xl transition-colors flex items-center gap-2.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-[#fa520f]">edit</span> EDITAR
+                </button>
+                ${status !== GENERAL_SCHEDULE_STATUS.CONCLUIDO ? `
+                <button type="button" onclick="document.getElementById('gs-card-floating-menu')?.remove(); window.updateGeneralScheduleStatus('${escapeHTML(itemId)}', 'CONCLUÍDO')"
+                    class="w-full text-left px-3 py-2 text-xs font-extrabold uppercase hover:bg-emerald-50 text-emerald-700 rounded-xl transition-colors flex items-center gap-2.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span> CONCLUÍDO
+                </button>` : ''}
+                ${status !== GENERAL_SCHEDULE_STATUS.CANCELADO ? `
+                <button type="button" onclick="document.getElementById('gs-card-floating-menu')?.remove(); window.updateGeneralScheduleStatus('${escapeHTML(itemId)}', 'CANCELADO')"
+                    class="w-full text-left px-3 py-2 text-xs font-extrabold uppercase hover:bg-amber-50 text-amber-800 rounded-xl transition-colors flex items-center gap-2.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-amber-600">cancel</span> CANCELAR
+                </button>` : ''}
+                <div class="h-px bg-zinc-100 my-0.5"></div>
+                <button type="button" onclick="document.getElementById('gs-card-floating-menu')?.remove(); window.deleteGeneralSchedule('${escapeHTML(itemId)}')"
+                    class="w-full text-left px-3 py-2 text-xs font-extrabold uppercase hover:bg-red-50 text-red-600 rounded-xl transition-colors flex items-center gap-2.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] text-red-600">delete</span> EXCLUIR
+                </button>
+            `;
+        }
+
+        document.body.appendChild(menu);
+
+        if (rect) {
+            const menuWidth = 192;
+            const menuHeight = menu.offsetHeight || 160;
+            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+            const top = (rect.bottom + 4 + menuHeight > window.innerHeight)
+                ? Math.max(8, rect.top - menuHeight - 4)
+                : rect.bottom + 4;
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+        }
+    };
 
     window.reloadGeneralSchedulesAndRender = async () => {
         try {
