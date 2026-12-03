@@ -3066,7 +3066,7 @@ function renderReportsView() {
             const isSelected = normCompReports(compName) === normCompReports(reportsSelectedCompany);
 
             const card = document.createElement('div');
-            card.className = `bg-white text-[#1f1f1f] rounded-2xl p-3 border ${isSelected ? 'bg-[#fff8e0] border-[#fa520f] ring-2 ring-[#fa520f]/25 shadow-md' : 'border-[#e6d5a8] hover:bg-[#fffdf6] shadow-sm'} flex items-center justify-between gap-3 cursor-pointer transition-all active:scale-[0.99] select-none`;
+            card.className = `bg-white text-[#1f1f1f] rounded-2xl p-3 min-h-[82px] border ${isSelected ? 'bg-[#fff8e0] border-[#fa520f] ring-2 ring-[#fa520f]/25 shadow-md' : 'border-[#e6d5a8] hover:bg-[#fffdf6] shadow-sm'} flex items-center justify-between gap-3 cursor-pointer transition-all active:scale-[0.99] select-none`;
             card.onclick = () => {
                 reportsSelectedCompany = compName;
                 reportsSelectedAssetId = null;
@@ -3077,7 +3077,7 @@ function renderReportsView() {
             leftCol.className = "flex items-center gap-3 min-w-0 flex-1";
 
             const logoBox = document.createElement('div');
-            logoBox.className = "w-11 h-11 rounded-xl bg-white border border-[#e6d5a8] shrink-0 flex items-center justify-center overflow-hidden p-0.5";
+            logoBox.className = "w-12 h-12 rounded-xl bg-white border border-[#e6d5a8] shrink-0 flex items-center justify-center overflow-hidden p-0.5";
             const imgEl = document.createElement('img');
             imgEl.alt = compName;
             imgEl.className = "w-full h-full object-contain";
@@ -3152,14 +3152,17 @@ function renderReportsView() {
                 const isSelected = reportsSelectedAssetId && (a.id === reportsSelectedAssetId || normAssetReports(a.id) === normAssetReports(reportsSelectedAssetId));
 
                 const card = document.createElement('div');
-                card.className = `bg-white text-[#1f1f1f] rounded-2xl p-3 border ${isSelected ? 'bg-[#fff8e0] border-[#fa520f] ring-2 ring-[#fa520f]/25 shadow-md' : 'border-[#e6d5a8] hover:border-[#fa520f] shadow-sm'} flex gap-3 items-center cursor-pointer transition-all active:scale-[0.99] select-none`;
+                card.className = `bg-white text-[#1f1f1f] rounded-2xl p-3 min-h-[82px] border ${isSelected ? 'bg-[#fff8e0] border-[#fa520f] ring-2 ring-[#fa520f]/25 shadow-md' : 'border-[#e6d5a8] hover:border-[#fa520f] shadow-sm'} flex gap-3 items-center justify-between cursor-pointer transition-all active:scale-[0.99] select-none`;
                 card.onclick = () => {
                     reportsSelectedAssetId = a.id;
                     renderReportsView();
                 };
 
+                const leftCol = document.createElement('div');
+                leftCol.className = "flex items-center gap-3 min-w-0 flex-1";
+
                 const imgBox = document.createElement('div');
-                imgBox.className = "w-14 h-14 rounded-xl bg-[#fff8e0] flex-shrink-0 overflow-hidden flex items-center justify-center border border-[#e6d5a8]";
+                imgBox.className = "w-12 h-12 rounded-xl bg-[#fff8e0] flex-shrink-0 overflow-hidden flex items-center justify-center border border-[#e6d5a8]";
                 const imgEl = document.createElement('img');
                 imgEl.alt = displayTipo;
                 imgEl.className = "w-full h-full object-cover";
@@ -3171,21 +3174,25 @@ function renderReportsView() {
                 imgBox.appendChild(imgEl);
 
                 const infoBox = document.createElement('div');
-                infoBox.className = "flex-1 min-w-0 text-left text-[11px] leading-tight space-y-0.5 text-[#4a4a4a]";
+                infoBox.className = "flex-1 min-w-0 text-left text-[11px] leading-tight space-y-1 text-[#4a4a4a]";
                 infoBox.innerHTML = `
                     <div class="font-bold text-[#1f1f1f] text-xs truncate leading-tight">${(a.nome || a.tipo || 'EQUIPAMENTO').toUpperCase()}</div>
                     <div class="text-[#1f1f1f] font-semibold flex items-center gap-1.5">ID: <span class="font-mono font-bold text-[#fa520f] bg-[#fff0c2] px-1.5 py-0.5 rounded border border-[#e6d5a8] text-[10px] leading-none">${a.id}</span></div>
                     <div class="text-[#4a4a4a] truncate font-medium">Local: <span class="text-[#1f1f1f] font-semibold">${(a.local || 'N/A').toUpperCase()}</span></div>
-                    <div class="pt-0.5">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#fff0c2] text-[#fa520f] border border-[#e6d5a8] rounded text-[10px] font-bold">
-                            <span class="material-symbols-outlined text-[13px]">description</span>
-                            ${assetReports.length} ${assetReports.length === 1 ? 'RELATÓRIO' : 'RELATÓRIOS'}
-                        </span>
-                    </div>
                 `;
 
-                card.appendChild(imgBox);
-                card.appendChild(infoBox);
+                leftCol.appendChild(imgBox);
+                leftCol.appendChild(infoBox);
+
+                const countBadge = document.createElement('div');
+                countBadge.className = "shrink-0 flex flex-col items-end";
+                countBadge.innerHTML = `
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${assetReports.length > 0 ? 'bg-[#fa520f] text-white' : 'bg-zinc-100 text-zinc-500'}">${assetReports.length}</span>
+                    <span class="text-[9px] font-bold uppercase text-[#6a6a6a] mt-0.5">REL.</span>
+                `;
+
+                card.appendChild(leftCol);
+                card.appendChild(countBadge);
                 desktopAssContainer.appendChild(card);
             });
         }
@@ -3232,10 +3239,10 @@ function renderReportsView() {
                                 getDefaultAssetImage(displayTipo);
 
                 const card = document.createElement('div');
-                card.className = "bg-white text-[#1f1f1f] rounded-2xl p-3 shadow-sm border border-[#e6d5a8] hover:border-[#fa520f] flex gap-3 items-center hover:shadow-md transition-all select-none";
+                card.className = "bg-white text-[#1f1f1f] rounded-2xl p-3 min-h-[82px] shadow-sm border border-[#e6d5a8] hover:border-[#fa520f] flex gap-3 items-center hover:shadow-md transition-all select-none";
 
                 const imgBox = document.createElement('div');
-                imgBox.className = "w-14 h-14 rounded-xl bg-[#fff8e0] flex-shrink-0 overflow-hidden flex items-center justify-center border border-[#e6d5a8]";
+                imgBox.className = "w-12 h-12 rounded-xl bg-[#fff8e0] flex-shrink-0 overflow-hidden flex items-center justify-center border border-[#e6d5a8]";
                 const imgEl = document.createElement('img');
                 imgEl.alt = displayTipo;
                 imgEl.className = "w-full h-full object-cover";
@@ -3247,18 +3254,18 @@ function renderReportsView() {
                 imgBox.appendChild(imgEl);
 
                 const infoBox = document.createElement('div');
-                infoBox.className = "flex-1 min-w-0 text-left text-[11px] leading-tight space-y-0.5 text-[#4a4a4a]";
+                infoBox.className = "flex-1 min-w-0 text-left text-[11px] leading-tight space-y-1 text-[#4a4a4a]";
                 infoBox.innerHTML = `
-                    <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center justify-between gap-2">
                         <div class="text-[#4a4a4a] truncate font-medium flex items-center gap-1.5">
                             Rel: <span class="font-mono font-bold text-[#fa520f] bg-[#fff0c2] px-1.5 py-0.5 rounded border border-[#e6d5a8] text-[10px] leading-none">${repNumber}</span>
                         </div>
-                        <button onclick="window.toggleActionMenu(event, '${report.id}')" class="text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 p-0.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center border border-zinc-200" title="Ações">
-                            <span class="material-symbols-outlined text-[16px] pointer-events-none">more_vert</span>
-                        </button>
-                    </div>
-                    <div class="text-[#4a4a4a] truncate font-medium flex items-center gap-1.5">
-                        Tipo: <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase border leading-none ${typeBadgeClass}">${typeLabel}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase border leading-none ${typeBadgeClass}">${typeLabel}</span>
+                            <button onclick="window.toggleActionMenu(event, '${report.id}')" class="text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 p-0.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center border border-zinc-200" title="Ações">
+                                <span class="material-symbols-outlined text-[16px] pointer-events-none">more_vert</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="text-[#4a4a4a] truncate font-medium">Data: <span class="text-[#1f1f1f] font-semibold">${report.date || '---'}</span></div>
                     <div class="text-[#4a4a4a] truncate font-medium">Técnico: <span class="text-[#1f1f1f] font-semibold uppercase">${techName}</span></div>
