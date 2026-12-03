@@ -486,6 +486,10 @@ window.switchView = function(view) {
         return;
     }
     if (view === 'calendar') view = 'dashboard';
+    if (view === 'general-scheduling') {
+        view = 'dashboard';
+        window.currentSchedulingTab = 'general';
+    }
 
     currentView = view;
     const views = {
@@ -531,7 +535,7 @@ window.switchView = function(view) {
         mobileNavs[view].classList.remove('text-slate-400');
     }
 
-    const headerDashLeft = document.getElementById('header-dashboard-controls-left');
+    const headerDashLeft = document.getElementById('header-scheduling-controls');
     const headerDashRight = document.getElementById('header-dashboard-controls-right');
     const headerReportsTitles = document.getElementById('header-reports-titles');
     if (headerDashLeft) {
@@ -601,34 +605,14 @@ window.switchView = function(view) {
             headerOrdersControls.classList.add('md:hidden');
         }
     }
-    const headerGeneralControls = document.getElementById('header-general-scheduling-controls');
-    if (headerGeneralControls) {
-        if (view === 'general-scheduling') {
-            headerGeneralControls.classList.remove('md:hidden');
-            headerGeneralControls.classList.add('md:flex');
-        } else {
-            headerGeneralControls.classList.remove('md:flex');
-            headerGeneralControls.classList.add('md:hidden');
-        }
-    }
-
     if (view === 'dashboard') {
-        renderAssets();
-        renderCalendar();
-        window.initCalendarVisibility();
+        window.switchSchedulingTab(window.currentSchedulingTab || 'general');
     }
     else if (view === 'users') renderUsers();
     else if (view === 'open-orders') renderOpenOrders();
     else if (view === 'reports') renderReportsView();
     else if (view === 'assets') renderAtivosView();
     else if (view === 'templates') renderTemplatesView();
-    else if (view === 'general-scheduling') {
-        window.companies = companies;
-        window.eventsList = eventsList;
-        window.allAssetsList = allAssetsList;
-        window.usersList = usersList;
-        renderGeneralSchedulingView();
-    }
 
     try {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -653,25 +637,103 @@ window.switchView = function(view) {
             updateArrayInPlace(finalizedReports, dbFinalizedReports);
 
             if (currentView === 'dashboard') {
-                renderAssets();
-                window.renderCalendar();
+                if ((window.currentSchedulingTab || 'general') === 'general') {
+                    window.companies = companies;
+                    window.eventsList = eventsList;
+                    window.allAssetsList = allAssetsList;
+                    window.usersList = usersList;
+                    if (typeof window.reloadGeneralSchedulesAndRender === 'function') {
+                        window.reloadGeneralSchedulesAndRender();
+                    } else {
+                        renderGeneralSchedulingView();
+                    }
+                } else {
+                    renderAssets();
+                    window.renderCalendar();
+                }
             }
             else if (currentView === 'users') renderUsers();
             else if (currentView === 'open-orders') renderOpenOrders();
             else if (currentView === 'reports') renderReportsView();
             else if (currentView === 'assets') renderAtivosView();
-            else if (currentView === 'general-scheduling') {
-                window.companies = companies;
-                window.eventsList = eventsList;
-                window.allAssetsList = allAssetsList;
-                window.usersList = usersList;
-                if (typeof window.reloadGeneralSchedulesAndRender === 'function') {
-                    window.reloadGeneralSchedulesAndRender();
-                } else {
-                    renderGeneralSchedulingView();
-                }
-            }
         }).catch(err => console.warn('Erro ao resincronizar ao alternar de menu:', err));
+    }
+};
+
+window.currentSchedulingTab = window.currentSchedulingTab || 'general';
+
+window.switchSchedulingTab = function(tab) {
+    const targetTab = tab === 'inspection' ? 'inspection' : 'general';
+    window.currentSchedulingTab = targetTab;
+
+    const tabGeneral = document.getElementById('header-tab-scheduling-general');
+    const tabInspection = document.getElementById('header-tab-scheduling-inspection');
+    const navGeneral = document.getElementById('header-scheduling-general-nav');
+    const navInspection = document.getElementById('header-scheduling-inspection-nav');
+    const gsNewBtn = document.getElementById('gs-header-new-btn');
+    const dashMenuBtn = document.getElementById('dashboard-action-menu-btn');
+    const dashboardView = document.getElementById('dashboard-view');
+    const generalView = document.getElementById('general-scheduling-view');
+
+    const activeClasses = ['border-primary', 'text-primary'];
+    const inactiveClasses = ['border-transparent', 'text-[#6a6a6a]', 'hover:text-[#1f1f1f]'];
+
+    if (tabGeneral && tabInspection) {
+        if (targetTab === 'general') {
+            tabGeneral.classList.add(...activeClasses);
+            tabGeneral.classList.remove(...inactiveClasses);
+            tabInspection.classList.remove(...activeClasses);
+            tabInspection.classList.add(...inactiveClasses);
+        } else {
+            tabInspection.classList.add(...activeClasses);
+            tabInspection.classList.remove(...inactiveClasses);
+            tabGeneral.classList.remove(...activeClasses);
+            tabGeneral.classList.add(...inactiveClasses);
+        }
+    }
+
+    if (navGeneral && navInspection) {
+        if (targetTab === 'general') {
+            navGeneral.classList.remove('hidden');
+            navGeneral.classList.add('flex');
+            navInspection.classList.add('hidden');
+            navInspection.classList.remove('flex');
+        } else {
+            navInspection.classList.remove('hidden');
+            navInspection.classList.add('flex');
+            navGeneral.classList.add('hidden');
+            navGeneral.classList.remove('flex');
+        }
+    }
+
+    if (gsNewBtn && dashMenuBtn) {
+        if (targetTab === 'general') {
+            gsNewBtn.classList.remove('hidden');
+            gsNewBtn.classList.add('flex');
+            dashMenuBtn.classList.add('hidden');
+            dashMenuBtn.classList.remove('flex');
+        } else {
+            dashMenuBtn.classList.remove('hidden');
+            dashMenuBtn.classList.add('flex');
+            gsNewBtn.classList.add('hidden');
+            gsNewBtn.classList.remove('flex');
+        }
+    }
+
+    if (targetTab === 'general') {
+        dashboardView?.classList.add('hidden');
+        generalView?.classList.remove('hidden');
+        window.companies = companies;
+        window.eventsList = eventsList;
+        window.allAssetsList = allAssetsList;
+        window.usersList = usersList;
+        renderGeneralSchedulingView();
+    } else {
+        generalView?.classList.add('hidden');
+        dashboardView?.classList.remove('hidden');
+        renderAssets();
+        renderCalendar();
+        window.initCalendarVisibility();
     }
 };
 
@@ -1726,22 +1788,22 @@ window.renderCalendar = function() {
     const daysInPrev = new Date(year, month, 0).getDate();
 
     for (let i = firstDay; i > 0; i--) {
-        grid.innerHTML += `<div class="calendar-cell bg-zinc-50/30 opacity-40 flex flex-col justify-between"><span class="text-[10px] font-bold text-zinc-300">${daysInPrev - i + 1}</span></div>`;
+        grid.innerHTML += `<div class="calendar-cell bg-slate-50/50 flex flex-col justify-between"><span class="text-[10px] font-medium text-slate-300">${daysInPrev - i + 1}</span></div>`;
     }
     for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const isToday = new Date().toDateString() === new Date(year, month, day).toDateString();
         grid.innerHTML += `
-            <div class="calendar-cell cursor-pointer hover:bg-zinc-100 transition-colors flex flex-col justify-start ${isToday ? 'bg-zinc-100 border-2 border-zinc-500 ring-inset z-10' : ''}" 
+            <div class="calendar-cell cursor-pointer hover:bg-slate-50 transition-colors flex flex-col justify-start ${isToday ? 'bg-white border border-[#fa520f] ring-1 ring-[#fa520f]/30 z-10' : ''}" 
                  data-date="${dateStr}" 
                  onclick="window.openProgModal('${dateStr}')">
-                <span class="text-[10px] lg:text-[11px] font-bold ${isToday ? 'text-black font-black' : 'text-zinc-500'} leading-none">${String(day).padStart(2, '0')}</span>
+                <span class="${isToday ? 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#fa520f] text-white font-bold text-[10px]' : 'text-[10px] lg:text-[11px] font-semibold text-slate-700'} leading-none">${String(day).padStart(2, '0')}</span>
                 <div class="mt-1 space-y-0.5 event-container overflow-hidden"></div>
             </div>`;
     }
     const total = grid.children.length;
     for (let i = 1; i <= (42 - total); i++) {
-        grid.innerHTML += `<div class="calendar-cell bg-zinc-50/30 opacity-40 flex flex-col justify-between"><span class="text-[10px] font-bold text-zinc-300">${String(i).padStart(2, '0')}</span></div>`;
+        grid.innerHTML += `<div class="calendar-cell bg-slate-50/50 flex flex-col justify-between"><span class="text-[10px] font-medium text-slate-300">${String(i).padStart(2, '0')}</span></div>`;
     }
     renderEventsOnGrid();
 };
@@ -1753,16 +1815,16 @@ function renderEventsOnGrid() {
             const container = cell.querySelector('.event-container');
             const eventEl = document.createElement('div');
             const isNaoRealizado = event.status === 'NAO_REALIZADO';
-            const colorClass = isNaoRealizado ? 'border-red-500 bg-red-50/50 text-red-700' : (event.color ? `${event.color} ${event.textColor}` : 'border-primary-container bg-primary/5 text-black');
+            const colorClass = isNaoRealizado ? 'border-red-500 bg-red-50 text-red-700' : (event.color ? `${event.color} ${event.textColor}` : 'border-[#fa520f] bg-[#fff5eb] text-[#c2410c]');
             
-            eventEl.className = `flex items-center justify-between group border-l-2 ${colorClass} pl-1.5 py-0.5 pr-1 hover:brightness-95 transition-all cursor-pointer shadow-sm rounded-sm mt-0.5 text-[8px] lg:text-[9px]`;
+            eventEl.className = `flex items-center justify-between group border-l-2 ${colorClass} pl-1.5 py-0.5 pr-1 hover:brightness-95 transition-all cursor-pointer rounded-md mt-0.5 text-[8px] lg:text-[9px]`;
             eventEl.onclick = (e) => { e.stopPropagation(); window.openEditModal(event.id); };
             eventEl.innerHTML = `
                 <div class="flex flex-col flex-1 overflow-hidden">
                     <span class="text-[8px] lg:text-[9px] font-bold uppercase truncate block leading-tight">${event.empresa} - ${event.equipamento}</span>
                     ${isNaoRealizado ? '<span class="text-[7px] font-black text-red-600 uppercase tracking-tighter">NÃO REALIZADO</span>' : ''}
                 </div>
-                <span class="material-symbols-outlined text-[10px] text-zinc-400 group-hover:text-black transition-colors shrink-0 ml-0.5">edit</span>
+                <span class="material-symbols-outlined text-[10px] text-slate-400 group-hover:text-slate-700 transition-colors shrink-0 ml-0.5">edit</span>
             `;
             container.appendChild(eventEl);
         }

@@ -196,15 +196,15 @@
         
         .calendar-cell {
             min-height: 44px;
-            border: 1px solid #e6d5a8;
+            border: 1px solid #f1f5f9;
             padding: 4px;
             transition: all 0.2s;
             background: #ffffff;
-            color: #1f1f1f;
+            color: #334155;
         }
 
         .calendar-cell:hover {
-            background-color: #fff8e0;
+            background-color: #f8fafc;
         }
 
         /* NAVEGAÇÃO DESKTOP ATIVA */
@@ -1056,33 +1056,63 @@
                     <span class="text-[19px] font-bold tracking-tight text-[#1f1f1f] uppercase font-sans whitespace-nowrap">CRANE <span class="text-primary font-bold text-[20px]">PRO</span></span>
                 </div>
 
-                <!-- CONTROLES DESKTOP DO DASHBOARD (MÊS + CALENDÁRIO) -->
-                <div id="header-dashboard-controls-left" class="hidden md:flex items-center gap-3">
-                    <!-- NAVEGADOR DE MÊS -->
-                    <div id="filter-month-nav" class="flex items-center gap-2 bg-white border border-[#e6d5a8] px-3 py-1.5 rounded-xl shadow-xs">
-                        <button onclick="window.changeFilterMonth(-1)" class="material-symbols-outlined text-[18px] text-[#1f1f1f] hover:text-primary transition-colors cursor-pointer flex items-center justify-center p-0.5">chevron_left</button>
-                        <span id="filter-month-display" class="text-xs font-black text-[#1f1f1f] min-w-[120px] text-center select-none whitespace-nowrap uppercase tracking-wider">MAIO/2026</span>
-                        <button onclick="window.changeFilterMonth(1)" class="material-symbols-outlined text-[18px] text-[#1f1f1f] hover:text-primary transition-colors cursor-pointer flex items-center justify-center p-0.5">chevron_right</button>
+                <!-- CONTROLES DESKTOP UNIFICADOS DE PROGRAMAÇÃO (TÍTULO FIXO + ABAS GERAL / INSPEÇÃO) -->
+                <div id="header-scheduling-controls" class="hidden md:flex items-center gap-4 h-full">
+                    <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f] shrink-0 select-none">PROGRAMAÇÃO</span>
+
+                    <!-- Abas no Cabeçalho Desktop (Geral e Inspeção) -->
+                    <div class="flex items-center gap-1 h-full">
+                        <button id="header-tab-scheduling-general" type="button" onclick="window.switchSchedulingTab('general')"
+                            class="h-full px-3 font-bold uppercase text-xs transition-all flex items-center gap-1.5 border-b-2 cursor-pointer border-primary text-primary">
+                            <span class="material-symbols-outlined text-[18px]">calendar_month</span>
+                            <span>GERAL</span>
+                        </button>
+                        <button id="header-tab-scheduling-inspection" type="button" onclick="window.switchSchedulingTab('inspection')"
+                            class="h-full px-3 font-bold uppercase text-xs transition-all flex items-center gap-1.5 border-b-2 cursor-pointer border-transparent text-[#6a6a6a] hover:text-[#1f1f1f]">
+                            <span class="material-symbols-outlined text-[18px]">grid_view</span>
+                            <span>INSPEÇÃO</span>
+                        </button>
                     </div>
 
-                    <!-- CHECKBOX DO CALENDÁRIO -->
-                    <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-bold text-[#6a6a6a] uppercase ml-1" title="Exibir / Ocultar Calendário">
-                        <input type="checkbox" id="toggle-calendar-checkbox" checked onchange="window.toggleCalendarVisibility(this.checked)"
-                            class="w-4 h-4 rounded border-[#e6d5a8] text-primary focus:ring-primary accent-primary cursor-pointer">
-                        <span>Calendário</span>
-                    </label>
+                    <!-- Controles da Aba Geral (Navegador de Mês) -->
+                    <div id="header-scheduling-general-nav" class="flex items-center gap-2 ml-2">
+                        <button type="button" onclick="window.changeGeneralScheduleMonth(-1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Mês Anterior">
+                            <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                        </button>
+                        <span id="gs-header-month-display" class="font-extrabold text-xs tracking-wider uppercase min-w-[130px] text-center text-[#1f1f1f]">DEZEMBRO / 2026</span>
+                        <button type="button" onclick="window.changeGeneralScheduleMonth(1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Próximo Mês">
+                            <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                        </button>
+                    </div>
 
-                    <!-- CHECKBOX DO MODO LISTA -->
-                    <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-bold text-[#6a6a6a] uppercase ml-2" title="Alternar entre Cards e Lista">
-                        <input type="checkbox" id="toggle-list-view-checkbox" onchange="window.togglePlanningViewMode(this.checked)"
-                            class="w-4 h-4 rounded border-[#e6d5a8] text-primary focus:ring-primary accent-primary cursor-pointer">
-                        <span>Lista</span>
-                    </label>
-                    <span id="selected-company-name-container" class="hidden"></span>
+                    <!-- Controles da Aba Inspeção (Mês + Checkboxes Calendário e Lista) -->
+                    <div id="header-scheduling-inspection-nav" class="hidden items-center gap-3 ml-2">
+                        <!-- NAVEGADOR DE MÊS -->
+                        <div id="filter-month-nav" class="flex items-center gap-2 bg-white border border-[#e6d5a8] px-3 py-1.5 rounded-xl shadow-xs">
+                            <button onclick="window.changeFilterMonth(-1)" class="material-symbols-outlined text-[18px] text-[#1f1f1f] hover:text-primary transition-colors cursor-pointer flex items-center justify-center p-0.5">chevron_left</button>
+                            <span id="filter-month-display" class="text-xs font-black text-[#1f1f1f] min-w-[120px] text-center select-none whitespace-nowrap uppercase tracking-wider">MAIO/2026</span>
+                            <button onclick="window.changeFilterMonth(1)" class="material-symbols-outlined text-[18px] text-[#1f1f1f] hover:text-primary transition-colors cursor-pointer flex items-center justify-center p-0.5">chevron_right</button>
+                        </div>
+
+                        <!-- CHECKBOX DO CALENDÁRIO -->
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-bold text-[#6a6a6a] uppercase ml-1" title="Exibir / Ocultar Calendário">
+                            <input type="checkbox" id="toggle-calendar-checkbox" checked onchange="window.toggleCalendarVisibility(this.checked)"
+                                class="w-4 h-4 rounded border-[#e6d5a8] text-primary focus:ring-primary accent-primary cursor-pointer">
+                            <span>Calendário</span>
+                        </label>
+
+                        <!-- CHECKBOX DO MODO LISTA -->
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-bold text-[#6a6a6a] uppercase ml-2" title="Alternar entre Cards e Lista">
+                            <input type="checkbox" id="toggle-list-view-checkbox" onchange="window.togglePlanningViewMode(this.checked)"
+                                class="w-4 h-4 rounded border-[#e6d5a8] text-primary focus:ring-primary accent-primary cursor-pointer">
+                            <span>Lista</span>
+                        </label>
+                        <span id="selected-company-name-container" class="hidden"></span>
+                    </div>
                 </div>
 
                 <!-- TÍTULOS DESKTOP DAS COLUNAS DE RELATÓRIOS NO CABEÇALHO SUPERIOR (EMPRESAS / EQUIPAMENTOS / RELATÓRIOS) -->
-                <div id="header-reports-titles" class="hidden md:hidden absolute left-[312px] right-20 top-0 bottom-0 items-center pointer-events-none z-10">
+                <div id="header-reports-titles" class="hidden md:hidden absolute left-[312px] right-[72px] top-0 bottom-0 items-center pointer-events-none z-10">
                     <div class="w-full grid grid-cols-3 gap-4 text-center pointer-events-auto">
                         <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">EMPRESAS</span>
                         <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">ATIVOS</span>
@@ -1091,14 +1121,14 @@
                 </div>
 
                 <!-- TÍTULOS E CONTROLES DESKTOP DE EMPRESAS E ATIVOS NO CABEÇALHO SUPERIOR -->
-                <div id="header-assets-controls" class="hidden md:hidden absolute left-[312px] right-20 top-0 bottom-0 items-center pointer-events-none z-10">
+                <div id="header-assets-controls" class="hidden md:hidden absolute left-[312px] right-[72px] top-0 bottom-0 items-center pointer-events-none z-10">
                     <div class="w-full grid grid-cols-12 gap-4 items-center pointer-events-auto">
                         <div class="col-span-4 text-center">
                             <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">EMPRESAS CADASTRADAS</span>
                         </div>
-                        <div class="col-span-8 flex items-center justify-between pl-1 pr-1">
+                        <div class="col-span-8 flex items-center justify-between pl-1">
                             <span id="header-assets-selected-company-title" class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">ATIVOS TÉCNICOS</span>
-                            <button onclick="window.openUnifiedRegistrationModal()" class="bg-primary hover:brightness-105 text-on-primary font-bold w-8 h-8 rounded-xl flex items-center justify-center text-xs shadow-md transition-all cursor-pointer" title="Novo Cadastro">
+                            <button onclick="window.openUnifiedRegistrationModal()" class="bg-primary hover:brightness-105 text-on-primary font-bold w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0" title="Novo Cadastro">
                                 <span class="material-symbols-outlined text-[20px]">add</span>
                             </button>
                         </div>
@@ -1106,17 +1136,17 @@
                 </div>
 
                 <!-- TÍTULOS E CONTROLES DESKTOP DE GESTÃO INTERNA NO CABEÇALHO SUPERIOR -->
-                <div id="header-users-controls" class="hidden md:hidden absolute left-[312px] right-20 top-0 bottom-0 items-center pointer-events-none z-10">
+                <div id="header-users-controls" class="hidden md:hidden absolute left-[312px] right-[72px] top-0 bottom-0 items-center pointer-events-none z-10">
                     <div class="w-full flex items-center justify-between pointer-events-auto">
                         <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">GESTÃO INTERNA</span>
-                        <button onclick="window.openUserModal()" class="bg-primary hover:brightness-105 text-on-primary font-bold w-8 h-8 rounded-xl flex items-center justify-center text-xs shadow-md transition-all cursor-pointer" title="Novo Usuário">
+                        <button onclick="window.openUserModal()" class="bg-primary hover:brightness-105 text-on-primary font-bold w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0" title="Novo Usuário">
                             <span class="material-symbols-outlined text-[20px]">add</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- TÍTULOS E CONTROLES DESKTOP DE FORMULÁRIOS / MODELOS NO CABEÇALHO SUPERIOR -->
-                <div id="header-templates-controls" class="hidden md:hidden absolute left-[312px] right-20 top-0 bottom-0 items-center pointer-events-none z-10">
+                <div id="header-templates-controls" class="hidden md:hidden absolute left-[312px] right-[72px] top-0 bottom-0 items-center pointer-events-none z-10">
                     <div class="w-full flex items-center justify-between pointer-events-auto h-full">
                         <!-- Abas no Cabeçalho Desktop (Ativos e Inspeção) -->
                         <div class="flex items-center gap-2 h-full">
@@ -1136,7 +1166,7 @@
 
                         <!-- Botão '+' no canto direito do cabeçalho -->
                         <button type="button" onclick="window.openAssetTemplateModal(event)"
-                            class="bg-primary hover:brightness-105 text-on-primary font-bold w-8 h-8 rounded-xl flex items-center justify-center text-xs shadow-md transition-all cursor-pointer"
+                            class="bg-primary hover:brightness-105 text-on-primary font-bold w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
                             title="Novo Modelo">
                             <span class="material-symbols-outlined text-[20px]">add</span>
                         </button>
@@ -1144,42 +1174,24 @@
                 </div>
 
                 <!-- TÍTULOS E CONTROLES DESKTOP DE ORDENS EM ABERTO NO CABEÇALHO SUPERIOR -->
-                <div id="header-orders-controls" class="hidden md:hidden absolute left-[312px] right-20 top-0 bottom-0 items-center pointer-events-none z-10">
+                <div id="header-orders-controls" class="hidden md:hidden absolute left-[312px] right-[72px] top-0 bottom-0 items-center pointer-events-none z-10">
                     <div class="w-full flex items-center justify-between pointer-events-auto">
                         <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">ORDENS DE SERVIÇO EM ABERTO</span>
-                    </div>
-                </div>
-
-                <!-- TÍTULOS E CONTROLES DESKTOP DE PROGRAMAÇÃO GERAL NO CABEÇALHO SUPERIOR -->
-                <div id="header-general-scheduling-controls" class="hidden md:hidden absolute left-[312px] right-16 top-0 bottom-0 items-center pointer-events-none z-10">
-                    <div class="w-full flex items-center justify-between gap-4 pointer-events-auto">
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="material-symbols-outlined text-[#fa520f] text-[20px]">calendar_month</span>
-                            <span class="text-xs font-black uppercase tracking-wider text-[#1f1f1f]">PROGRAMAÇÃO GERAL</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="window.changeGeneralScheduleMonth(-1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Mês Anterior">
-                                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
-                            </button>
-                            <span id="gs-header-month-display" class="font-extrabold text-xs tracking-wider uppercase min-w-[130px] text-center text-[#1f1f1f]">DEZEMBRO / 2026</span>
-                            <button type="button" onclick="window.changeGeneralScheduleMonth(1)" class="w-7 h-7 rounded-lg bg-white border border-[#e6d5a8] flex items-center justify-center hover:border-[#fa520f] transition-colors cursor-pointer" title="Próximo Mês">
-                                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
-                            </button>
-                        </div>
-                        <button id="gs-header-new-btn" type="button" onclick="window.openGeneralScheduleModal()" class="bg-[#fa520f] hover:brightness-110 text-white font-extrabold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-[11px] uppercase shadow-sm transition-all cursor-pointer shrink-0">
-                            <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                            <span>NOVA PROGRAMAÇÃO</span>
-                        </button>
                     </div>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
-                <!-- BOTÃO DE AÇÃO DESKTOP DO DASHBOARD (MENU FLUTUANTE) -->
+                <!-- BOTÃO DE AÇÃO DESKTOP DA PROGRAMAÇÃO (UNIFICADO: + PARA GERAL OU MENU FLUTUANTE PARA INSPEÇÃO) -->
                 <div id="header-dashboard-controls-right" class="hidden md:flex items-center">
+                    <button id="gs-header-new-btn" type="button" onclick="window.openGeneralScheduleModal()"
+                        class="bg-primary hover:brightness-105 text-on-primary font-bold w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
+                        title="Nova Programação">
+                        <span class="material-symbols-outlined text-[20px]">add</span>
+                    </button>
                     <button id="dashboard-action-menu-btn" onclick="window.toggleDashboardActionMenu(event)"
-                        class="bg-primary hover:brightness-105 text-on-primary font-bold w-8 h-8 rounded-xl flex items-center justify-center text-xs shadow-md transition-all cursor-pointer"
-                        title="Ações do Dashboard">
+                        class="hidden bg-primary hover:brightness-105 text-on-primary font-bold w-9 h-9 rounded-full items-center justify-center shadow-md transition-all cursor-pointer shrink-0"
+                        title="Ações da Programação">
                         <span class="material-symbols-outlined text-[20px]">add</span>
                     </button>
                 </div>
@@ -1199,13 +1211,8 @@
             <nav class="flex-1 flex flex-col justify-evenly px-5 py-4 gap-2">
                 <a id="nav-dashboard" onclick="window.switchView('dashboard')"
                     class="nav-item-active flex flex-col items-center justify-center text-center py-4 px-3 rounded-[20px] min-h-[82px] text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
-                    <span class="material-symbols-outlined text-[30px]">grid_view</span>
-                    <span class="text-[11px] font-bold uppercase tracking-wider mt-1.5 leading-tight">PROGRAMAÇÃO</span>
-                </a>
-                <a id="nav-general-scheduling" onclick="window.switchView('general-scheduling')"
-                    class="flex flex-col items-center justify-center text-center py-4 px-3 rounded-[20px] min-h-[82px] text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
                     <span class="material-symbols-outlined text-[30px]">calendar_month</span>
-                    <span class="text-[11px] font-bold uppercase tracking-wider mt-1.5 leading-tight">PROGRAMAÇÃO GERAL</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider mt-1.5 leading-tight">PROGRAMAÇÃO</span>
                 </a>
                 <a id="nav-reports" onclick="window.switchView('reports')"
                     class="flex flex-col items-center justify-center text-center py-4 px-3 rounded-[20px] min-h-[82px] text-on-surface-variant hover:bg-surface-container transition-all duration-200 cursor-pointer">
@@ -1305,14 +1312,14 @@
                         </div>
 
                         <!-- CARD DO CALENDÁRIO COMPACTO (FIXADO NA BASE DA TELA) -->
-                        <section id="calendar-card-section" class="bg-surface border border-outline flex flex-col rounded-xl shadow-sm overflow-hidden shrink-0 transition-all duration-300">
-                            <div class="grid grid-cols-7 bg-surface-container text-on-surface-variant border-b border-outline-variant">
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">DOM</div>
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">SEG</div>
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">TER</div>
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">QUA</div>
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">QUI</div>
-                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-outline-variant">SEX</div>
+                        <section id="calendar-card-section" class="bg-white border border-slate-200 flex flex-col rounded-xl shadow-sm overflow-hidden shrink-0 transition-all duration-300">
+                            <div class="grid grid-cols-7 bg-slate-50 text-slate-500 border-b border-slate-200">
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">DOM</div>
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">SEG</div>
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">TER</div>
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">QUA</div>
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">QUI</div>
+                                <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold border-r border-slate-200">SEX</div>
                                 <div class="py-1.5 px-1 text-center text-label-sm uppercase font-bold">SÁB</div>
                             </div>
                             <div id="calendar-grid" class="grid grid-cols-7 border-collapse"></div>
@@ -1532,7 +1539,7 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5 mb-4">
-                    <button id="mobile-nav-general-scheduling" onclick="window.switchView('general-scheduling'); window.toggleMobileMoreMenu(false);" class="bg-white hover:bg-[#fff8e0] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 border border-[#e6d5a8] cursor-pointer shadow-sm">
+                    <button id="mobile-nav-general-scheduling" onclick="window.switchView('dashboard'); window.switchSchedulingTab('general'); window.toggleMobileMoreMenu(false);" class="bg-white hover:bg-[#fff8e0] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 border border-[#e6d5a8] cursor-pointer shadow-sm">
                         <span class="material-symbols-outlined text-primary text-[26px]">calendar_month</span>
                         <span class="text-[10px] font-bold uppercase text-[#1f1f1f] leading-tight">Programação<br>Geral</span>
                     </button>

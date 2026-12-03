@@ -248,22 +248,22 @@ export function renderAssetsTable({ tbodyId, theadId, titleId, events, selectedC
         imgBox.appendChild(imgEl);
 
         const infoBox = document.createElement('div');
-        infoBox.className = "flex-1 min-w-0 text-left text-[12px] leading-tight space-y-1 text-[#4a4a4a]";
+        infoBox.className = "flex-1 min-w-0 text-left text-[12px] leading-tight space-y-1 text-[#4b5563]";
         infoBox.innerHTML = `
-            <div class="font-bold text-[#1f1f1f] text-[13px] whitespace-normal break-words md:truncate leading-tight">Empresa: ${(event.empresa || '---').toUpperCase()}</div>
-            <div class="text-[#4a4a4a] whitespace-normal break-words md:truncate font-medium">Ativo: <span class="text-[#1f1f1f] font-semibold uppercase">${displayNome}</span></div>
-            <div class="text-[#4a4a4a] font-medium flex items-center gap-1.5">ID: <span class="font-mono font-bold text-[#fa520f] bg-[#fff0c2] px-1.5 py-0.5 rounded border border-[#e6d5a8] text-[11px] leading-none">${event.equipamento || event.id}</span></div>
-            <div class="text-[#4a4a4a] whitespace-normal break-words md:truncate font-medium">Local: <span class="text-[#1f1f1f] font-semibold uppercase">${displayLocal}</span></div>
-            <div class="text-[#4a4a4a] whitespace-normal break-words md:truncate font-medium">Técnicos: <span class="text-[#1f1f1f] font-semibold uppercase">${displayTecnicos}</span></div>
-            <div class="inline-flex md:hidden items-center gap-1.5 bg-[#fff8e0] border border-[#e6d5a8] rounded-lg px-2 py-1 mt-1 text-[11px] font-medium text-[#4a4a4a]">Data: <span class="font-bold text-[#1f1f1f]">${formattedDateHyphen}</span> <span class="text-[#1f1f1f] font-semibold">(${weekdayName})</span></div>
+            <div class="font-bold text-[#111827] text-[13px] whitespace-normal break-words md:truncate leading-tight">Empresa: ${(event.empresa || '---').toUpperCase()}</div>
+            <div class="text-[#4b5563] whitespace-normal break-words md:truncate font-normal">Ativo: <span class="text-[#4b5563] font-normal uppercase">${displayNome}</span></div>
+            <div class="text-[#4b5563] font-normal flex items-center gap-1.5">ID: <span class="font-mono font-semibold text-[#fa520f] bg-[#fff5eb] px-2 py-0.5 rounded-md text-[11px] leading-none">${event.equipamento || event.id}</span></div>
+            <div class="text-[#4b5563] whitespace-normal break-words md:truncate font-normal">Local: <span class="text-[#4b5563] font-normal uppercase">${displayLocal}</span></div>
+            <div class="text-[#4b5563] whitespace-normal break-words md:truncate font-normal">Técnicos: <span class="text-[#4b5563] font-normal uppercase">${displayTecnicos}</span></div>
+            <div class="inline-flex md:hidden items-center gap-1.5 bg-[#fff5eb] rounded-lg px-2 py-1 mt-1 text-[11px] font-bold text-[#fa520f]">DATA: <span class="font-bold text-[#111827]">${formattedDateHyphen}</span> <span class="text-[#6b7280] font-normal">(${weekdayName})</span></div>
         `;
 
         const dateBadge = document.createElement('div');
-        dateBadge.className = "bg-[#fff8e0] border border-[#e6d5a8] rounded-2xl px-3.5 py-3 hidden md:flex flex-col items-center justify-center shrink-0 min-w-[95px] md:min-w-[105px] shadow-sm select-none text-center";
+        dateBadge.className = "bg-[#fff5eb] rounded-2xl px-3.5 py-3 hidden md:flex flex-col items-center justify-center shrink-0 min-w-[95px] md:min-w-[105px] select-none text-center";
         dateBadge.innerHTML = `
-            <span class="text-[11px] font-bold text-zinc-700 leading-none">Data</span>
-            <span class="text-[12px] md:text-[13px] font-black text-zinc-900 leading-tight my-1 tracking-tight">${formattedDateHyphen}</span>
-            <span class="text-[11px] font-bold text-zinc-700 leading-none">${weekdayName}</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#fa520f] leading-none">DATA</span>
+            <span class="text-[12px] md:text-[13px] font-bold text-[#111827] leading-tight my-1 tracking-tight">${formattedDateHyphen}</span>
+            <span class="text-[11px] font-normal text-[#6b7280] leading-none">${weekdayName}</span>
         `;
 
         card.appendChild(imgBox);
